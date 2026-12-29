@@ -84,6 +84,31 @@ Effectif : 5 ARC Troopers.
 
 Les règles de recharge du jetpack, sa consommation d'énergie, le temps de récupération et les éventuelles restrictions de saut restent à définir.
 
+### Unité 04 — Escouade de Commandos clones
+
+**Positionnement :** unité d'élite très coûteuse à déployer, composée de soldats nettement plus résistants que les clones ordinaires. Elle est destinée aux opérations difficiles et aux engagements décisifs.
+
+Effectif : 5 commandos.
+
+| Caractéristique | Définition |
+|---|---|
+| Effectif | 5 soldats |
+| Grenades | Une par commando |
+| Courte portée | Excellente efficacité |
+| Moyenne portée | Excellente efficacité |
+| Résistance | Supérieure à celle des autres soldats clones |
+| Coût de déploiement | Très élevé |
+
+#### Comportement et rôle tactique
+- Excellents en combat à courte et moyenne portée.
+- Peuvent mener des assauts difficiles et prendre des positions fortement défendues.
+- Leur résistance supérieure leur permet de tenir plus longtemps sous le feu que l'infanterie ordinaire, sans les rendre invulnérables.
+- Chaque commando dispose d'une grenade.
+- Leur effectif réduit rend chaque perte particulièrement coûteuse.
+- Leur prix de déploiement très élevé doit limiter leur disponibilité et inciter le joueur à les engager avec discernement.
+
+Le modèle exact des armes, les capacités spéciales éventuelles, les valeurs de résistance et le coût chiffré restent à définir. Ne pas inventer ces paramètres avant validation.
+
 ### Mécaniques communes à prototyper
 1. Sélection et commande d'une escouade ou équipe.
 2. Déplacement avec maintien de la cohésion et gestion des rôles.
@@ -99,7 +124,8 @@ Les règles de recharge du jetpack, sa consommation d'énergie, le temps de réc
 ### Échelle initiale de test
 - Commencer par une escouade standard complète de 10 clones.
 - Ajouter ensuite l'équipe antivéhicule de 3 soldats.
-- Ajouter enfin l'escouade ARC de 5 soldats et son déplacement au jetpack.
+- Ajouter l'escouade ARC de 5 soldats et son déplacement au jetpack.
+- Ajouter enfin l'escouade de 5 Commandos clones.
 - Une carte compacte avec plusieurs types de couvert.
 - Une force ennemie simple pour tester les comportements tactiques.
 - Ajouter plusieurs escouades seulement lorsque leurs comportements fonctionnent correctement.
@@ -112,4 +138,4 @@ Les règles de recharge du jetpack, sa consommation d'énergie, le temps de réc
 - Direction artistique finale.
 
 ### Ordre de développement recommandé
-Commencer par l'escouade standard de 10 clones. Implémenter et tester les déplacements individuels, la cohésion, les couverts intelligents, les tirs, les grenades, la suppression et les blessures avant d'ajouter les équipes spécialisées. Développer ensuite les lance-roquettes, puis les ARC et le jetpack.
+Commencer par l'escouade standard de 10 clones. Implémenter et tester les déplacements individuels, la cohésion, les couverts intelligents, les tirs, les grenades, la suppression et les blessures avant d'ajouter les équipes spécialisées. Développer ensuite les lance-roquettes, puis les ARC et le jetpack, et enfin les Commandos clones.
