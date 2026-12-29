@@ -175,7 +175,8 @@ func _process(delta: float) -> void:
 			else:
 				var destination := _formation_point(squad, ui)
 				if unit.suppression > 0.48:
-					destination = _cover_position(unit.pos, destination)
+					var threat_position := target.pos if not target.is_empty() else unit.pos + Vector2(100, 0)
+					destination = _cover_position(unit.pos, destination, threat_position)
 				destination = _navigation_waypoint(unit.pos, destination)
 				var speed := 58.0 * (1.0 - unit.suppression * 0.55)
 				unit.pos = _clamp_world_position(unit.pos.move_toward(destination, speed * delta))
@@ -217,7 +218,9 @@ func _process_medic(squad_index: int, unit_index: int, squad: Dictionary, medic:
 			return
 		destination = patient.pos
 	if medic.suppression > 0.4:
-		destination = _cover_position(medic.pos, destination)
+		var threat := _nearest_enemy_unit(medic.pos, squad.team)
+		var threat_position := threat.pos if not threat.is_empty() else medic.pos + Vector2(100, 0)
+		destination = _cover_position(medic.pos, destination, threat_position)
 	destination = _navigation_waypoint(medic.pos, destination)
 	var speed := 58.0 * (1.0 - medic.suppression * 0.55)
 	medic.pos = _clamp_world_position(medic.pos.move_toward(destination, speed * delta))
@@ -277,17 +280,25 @@ func _formation_point(squad: Dictionary, index: int) -> Vector2:
 	return squad.order + Vector2(col * spread - 2.0 * spread, row * 25.0 - 12.5)
 
 
-func _cover_position(from: Vector2, destination: Vector2) -> Vector2:
+func _cover_position(from: Vector2, destination: Vector2, threat: Vector2) -> Vector2:
 	var best := destination
 	var best_cost := INF
 	for rect in cover:
-		var edge := rect.get_closest_point(from)
-		var away := (from - rect.get_center()).normalized()
-		var candidate := edge + away * 18.0
-		var cost := from.distance_to(candidate) + candidate.distance_to(destination) * 0.16
-		if cost < best_cost:
-			best_cost = cost
-			best = candidate
+		var center := rect.get_center()
+		var margin := 20.0
+		var candidates := [
+			Vector2(rect.position.x - margin, center.y),
+			Vector2(rect.end.x + margin, center.y),
+			Vector2(center.x, rect.position.y - margin),
+			Vector2(center.x, rect.end.y + margin),
+		]
+		for candidate in candidates:
+			var protected := not _has_line_of_sight(candidate, threat)
+			var cost := from.distance_to(candidate) + candidate.distance_to(destination) * 0.18
+			cost += -150.0 if protected else 180.0
+			if cost < best_cost:
+				best_cost = cost
+				best = candidate
 	return best
 
 
