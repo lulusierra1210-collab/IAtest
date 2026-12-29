@@ -3,7 +3,7 @@ extends Node2D
 const MAP_SIZE := Vector2(2000.0, 1600.0)
 const MAP_BOUNDS := Vector2(1800.0, 900.0)
 const MINIMAP_RECT := Rect2(1080.0, 560.0, 180.0, 100.0)
-const OBJECTIVE_POSITION := Vector2(650.0, 370.0)
+const SCENARIO_PATH := "res://data/first_battle.json"
 const PLAYER := 0
 const ENEMY := 1
 const CLONE_COLOR := Color("#78c9db")
@@ -39,20 +39,64 @@ var objective_owner := -1
 var objective_capturing_team := -1
 var objective_progress := 0.0
 var objective_hold_time := 0.0
+var objective_position := Vector2(650.0, 370.0)
 
 
 func _ready() -> void:
 	font = ThemeDB.fallback_font
 	_load_unit_profiles()
+	if not _load_scenario():
+		_load_default_scenario()
+
+
+func _load_default_scenario() -> void:
+	squads.clear()
 	cover = [
 		Rect2(290, 190, 130, 32), Rect2(500, 370, 150, 34),
 		Rect2(760, 190, 120, 34), Rect2(990, 400, 145, 32),
 		Rect2(590, 90, 34, 105), Rect2(870, 500, 34, 105),
 	]
+	objective_position = Vector2(650.0, 370.0)
 	_add_squad(PLAYER, Vector2(180, 280), "Clones — ligne", 10, "rifle")
 	_add_squad(PLAYER, Vector2(180, 455), "Clones — appui", 8, "heavy")
 	_add_squad(ENEMY, Vector2(1090, 280), "Droids — ligne", 10, "rifle")
 	_add_squad(ENEMY, Vector2(1090, 455), "Droids — appui", 8, "heavy")
+
+
+func _load_scenario() -> bool:
+	if not FileAccess.file_exists(SCENARIO_PATH):
+		return false
+	var file := FileAccess.open(SCENARIO_PATH, FileAccess.READ)
+	if file == null:
+		return false
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if not (parsed is Dictionary) or not parsed.has("cover") or not parsed.has("squads"):
+		return false
+	var cover_data: Variant = parsed.get("cover")
+	var squads_data: Variant = parsed.get("squads")
+	if not (cover_data is Array) or not (squads_data is Array):
+		return false
+	cover.clear()
+	squads.clear()
+	var objective_value: Variant = parsed.get("objective", {"x": 650.0, "y": 370.0})
+	var objective: Dictionary = objective_value if objective_value is Dictionary else {"x": 650.0, "y": 370.0}
+	objective_position = Vector2(float(objective.get("x", 650.0)), float(objective.get("y", 370.0)))
+	for rect_data in cover_data:
+		if rect_data is Array and rect_data.size() >= 4:
+			cover.append(Rect2(float(rect_data[0]), float(rect_data[1]), float(rect_data[2]), float(rect_data[3])))
+	for squad_data in squads_data:
+		if not (squad_data is Dictionary):
+			continue
+		var team_name: String = str(squad_data.get("team", ""))
+		if team_name != "player" and team_name != "enemy":
+			continue
+		var center_value: Variant = squad_data.get("center", [0.0, 0.0])
+		if not (center_value is Array) or center_value.size() < 2:
+			continue
+		var center_data: Array = center_value
+		var team := PLAYER if team_name == "player" else ENEMY
+		_add_squad(team, Vector2(float(center_data[0]), float(center_data[1])), str(squad_data.get("name", "Escouade")), int(squad_data.get("count", 10)), str(squad_data.get("role", "rifle")))
+	return not cover.is_empty() and squads.size() >= 2
 
 
 func _add_squad(team: int, center: Vector2, label: String, count: int, role: String) -> void:
@@ -71,7 +115,7 @@ func _add_squad(team: int, center: Vector2, label: String, count: int, role: Str
 			"role": soldier_role, "fireteam": i % 2, "ammo": magazine, "max_ammo": magazine, "reload": 0.0, "alive": true,
 			"wounded": false, "bleedout": 0.0,
 		})
-	var opening_order := OBJECTIVE_POSITION if team == ENEMY else center
+	var opening_order := objective_position if team == ENEMY else center
 	if team == ENEMY:
 		opening_order += Vector2(-36.0, -28.0) if role == "rifle" else Vector2(36.0, 28.0)
 	squads.append({"team": team, "name": label, "units": soldiers, "order": opening_order,
@@ -458,7 +502,7 @@ func _update_objective(delta: float) -> void:
 	var nearby := [0, 0]
 	for squad in squads:
 		for unit in squad.units:
-			if unit.alive and not unit.wounded and unit.pos.distance_to(OBJECTIVE_POSITION) <= 135.0:
+			if unit.alive and not unit.wounded and unit.pos.distance_to(objective_position) <= 135.0:
 				nearby[squad.team] += 1
 	if nearby[PLAYER] > 0 and nearby[ENEMY] > 0:
 		objective_hold_time = 0.0
@@ -671,11 +715,11 @@ func _draw() -> void:
 		objective_color = CLONE_COLOR
 	elif objective_capturing_team == ENEMY:
 		objective_color = DROID_COLOR
-	draw_arc(OBJECTIVE_POSITION, 135.0, 0.0, TAU, 48, Color(objective_color, 0.42), 2.0)
+	draw_arc(objective_position, 135.0, 0.0, TAU, 48, Color(objective_color, 0.42), 2.0)
 	if objective_progress > 0.0 and objective_owner < 0:
-		draw_arc(OBJECTIVE_POSITION, 135.0, -PI * 0.5, -PI * 0.5 + TAU * objective_progress, 48, objective_color, 4.0)
-	draw_rect(Rect2(OBJECTIVE_POSITION - Vector2(24, 24), Vector2(48, 48)), objective_color)
-	draw_rect(Rect2(OBJECTIVE_POSITION - Vector2(12, 12), Vector2(24, 24)), Color("#344148"))
+		draw_arc(objective_position, 135.0, -PI * 0.5, -PI * 0.5 + TAU * objective_progress, 48, objective_color, 4.0)
+	draw_rect(Rect2(objective_position - Vector2(24, 24), Vector2(48, 48)), objective_color)
+	draw_rect(Rect2(objective_position - Vector2(12, 12), Vector2(24, 24)), Color("#344148"))
 	for i in range(squads.size()):
 		var squad: Dictionary = squads[i]
 		var color := CLONE_COLOR if squad.team == PLAYER else DROID_COLOR
@@ -783,7 +827,7 @@ func _draw_minimap() -> void:
 		var dot := _projected_to_minimap(_world_to_projected(_squad_center(squad)))
 		var color := CLONE_COLOR if squad.team == PLAYER else DROID_COLOR
 		draw_circle(dot, 3.0, color)
-	var objective_dot := _projected_to_minimap(_world_to_projected(OBJECTIVE_POSITION))
+	var objective_dot := _projected_to_minimap(_world_to_projected(objective_position))
 	var objective_dot_color := Color("#f0e5a5")
 	if objective_owner == PLAYER or objective_capturing_team == PLAYER:
 		objective_dot_color = CLONE_COLOR
