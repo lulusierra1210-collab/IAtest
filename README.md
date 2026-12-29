@@ -15,5 +15,5 @@ Ouvre ce dossier dans Godot 4.3 ou plus rÃ©cent, puis lance `scenes/battlefiel
 
 ## Ã‰tat du prototype
 
-La bataille utilise des formes de remplacement, deux escouades de clones contre deux escouades de droÃ¯des, des couverts simples et une IA d'avance automatique. Les unitÃ©s se dÃ©placent et tirent individuellement. Les armes, valeurs et rÃ¨gles sont provisoires; cette base sert Ã  Ã©prouver la boucle tactique avant d'ajouter la camÃ©ra isomÃ©trique, la navigation autour des obstacles, les rÃ´les de soldats et les systÃ¨mes de soutien.
+La bataille utilise des formes de remplacement, deux escouades de clones contre deux escouades de droÃ¯des, des couverts simples et une IA d'avance automatique. Les unitÃ©s se dÃ©placent et tirent individuellement, contournent les obstacles, se mettent Ã  couvert sous le feu et rechargent leurs armes. Les armes, valeurs et rÃ¨gles sont provisoires; cette base sert Ã  Ã©prouver la boucle tactique avant d'ajouter la camÃ©ra isomÃ©trique, les rÃ´les de soldats et les systÃ¨mes de soutien.
 
