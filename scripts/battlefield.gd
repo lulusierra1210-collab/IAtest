@@ -876,6 +876,15 @@ func _unhandled_input(event: InputEvent) -> void:
 				squads[squad_index].has_order = true
 				squads[squad_index].command = "retreat"
 				squads[squad_index].waypoints.clear()
+		elif event.keycode == KEY_O:
+			for squad_index in selected_squads:
+				var formation_offset := Vector2(0, selected_squads.find(squad_index) * 55.0)
+				squads[squad_index].target_squad = -1
+				squads[squad_index].target_offset = Vector2.ZERO
+				squads[squad_index].order = objective_position + formation_offset
+				squads[squad_index].has_order = true
+				squads[squad_index].command = "attack_move"
+				squads[squad_index].waypoints.clear()
 		elif event.keycode == KEY_G:
 			for squad_index in selected_squads:
 				var next_mode := "hold_fire" if squads[squad_index].fire_mode == "free" else "free"
@@ -1152,7 +1161,7 @@ func _draw() -> void:
 				draw_arc(waypoint_point, 6.0, 0, TAU, 16, Color("#d9e3a0"), 1.0)
 				previous_point = waypoint_point
 	draw_rect(Rect2(0, 674, 1280, 46), Color(0.04, 0.06, 0.07, 0.9))
-	draw_string(font, Vector2(22, 702), "1–4 : groupe   Ctrl + 1–4 : mémoriser   Glisser : sélection   Clic droit : ordre   Maj + clic droit : waypoint   C : formation   H : tenir   T : repli   G : feu   L : recharger   Espace : pause   V : vitesse   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer   N : suivante", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#dce4df"))
+	draw_string(font, Vector2(22, 702), "1–4 : groupe   Ctrl + 1–4 : mémoriser   Glisser : sélection   Clic droit : ordre   Maj + clic droit : waypoint   O : objectif   C : formation   H : tenir   T : repli   G : feu   L : recharger   Espace : pause   V : vitesse   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer   N : suivante", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 35), _objective_status(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 16, objective_color)
 	draw_string(font, Vector2(1000, 58), "PAUSE" if paused or help_open else "Vitesse " + str(int(simulation_speed)) + "x", HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 79), _battle_time_text(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
@@ -1169,7 +1178,7 @@ func _draw() -> void:
 			"1–4 : rappeler un groupe; Ctrl + 1–4 : mémoriser la sélection",
 			"Clic droit sur le terrain : avancer et engager; sur un ennemi : concentrer le feu",
 			"Maj + clic droit : ajouter un waypoint à l’ordre",
-			"C : ligne / colonne; H : tenir; T : repli; G : feu libre / suspendu; L : recharger",
+			"O : capturer le point; C : ligne / colonne; H : tenir; T : repli; G : feu libre / suspendu; L : recharger",
 			"WASD / flèches : caméra; clic milieu : glisser; molette : zoom; F : recentrer",
 			"Espace : pause; V : vitesse normale / double; R : rejouer; N : mission suivante après résultat",
 		]
