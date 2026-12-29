@@ -11,6 +11,7 @@ Ouvre ce dossier dans Godot 4.3 ou plus récent, puis lance `scenes/battlefield.
 - `1` / `2` : sélectionner une escouade de la République
 - Clic gauche sur un soldat bleu : sélectionner son escouade
 - Glisser le clic gauche : sélectionner plusieurs escouades
+- `Maj` + clic gauche ou glisser : ajouter des escouades à la sélection actuelle
 - Clic droit : donner un ordre de déplacement; les soldats tirent automatiquement sur les ennemis à portée
 - `Maj` + clic droit : ajouter un waypoint à l'ordre de déplacement
 - Molette : zoomer; clic du milieu ou `WASD` / flèches : déplacer la caméra
