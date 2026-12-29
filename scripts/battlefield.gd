@@ -1026,6 +1026,12 @@ func _draw() -> void:
 			if health_ratio < 0.99:
 				draw_rect(Rect2(unit.pos + Vector2(-8, 10), Vector2(16, 3)), Color("#1b2428"))
 				draw_rect(Rect2(unit.pos + Vector2(-8, 10), Vector2(16.0 * health_ratio, 3)), Color(1.0 - health_ratio, health_ratio, 0.18))
+			if unit.reload > 0.0:
+				var reload_duration := _profile(unit.role).reload
+				if reload_duration > 0.0:
+					var reload_ratio := clampf(1.0 - unit.reload / reload_duration, 0.0, 1.0)
+					draw_rect(Rect2(unit.pos + Vector2(-8, 14), Vector2(16, 2)), Color("#1b2428"))
+					draw_rect(Rect2(unit.pos + Vector2(-8, 14), Vector2(16.0 * reload_ratio, 2)), Color("#f0b34a"))
 	for tracer in tracers:
 		draw_line(tracer.from, tracer.to, Color(tracer.color, clampf(tracer.ttl / 0.12, 0.0, 1.0)), 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
