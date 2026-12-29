@@ -41,9 +41,9 @@ Pour les unités équipées de lance-roquettes, la base de conception est la sui
 |---|---:|
 | Véhicule léger — AT-RT | 1 roquette |
 | Véhicule moyen — TX-130 | 2 à 3 roquettes |
-| Véhicule très lourd — AT-TE | 3 à 6 roquettes |
+| Véhicule très lourd — AT-TE | 3 à 4 roquettes maximum |
 
-Cette règle constitue la référence de conception pour différencier la vulnérabilité des trois catégories de véhicules. Les valeurs exactes dans chaque fourchette pourront être ajustées pendant les tests d'équilibrage.
+Le nombre de roquettes nécessaires dépend de la zone touchée et de sa protection. L'arrière des véhicules est moins protégé et reçoit davantage de dégâts : 2 roquettes suffisent pour détruire un TX-130 touché à l'arrière, et 3 pour un AT-TE. Les zones mieux protégées nécessitent davantage d'impacts, jusqu'à 3 roquettes pour le TX-130 et 4 pour l'AT-TE.
 
 L'équipe antivéhicule républicaine dispose actuellement de 3 soldats, chacun équipé d'un lance-roquettes et de 2 roquettes, soit 6 roquettes au total pour l'équipe.
 
