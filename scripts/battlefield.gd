@@ -3,7 +3,7 @@ extends Node2D
 const MAP_SIZE := Vector2(2000.0, 1600.0)
 const MAP_BOUNDS := Vector2(1800.0, 900.0)
 const MINIMAP_RECT := Rect2(1080.0, 560.0, 180.0, 100.0)
-const SCENARIO_PATH := "res://data/first_battle.json"
+const SCENARIO_PATHS := ["res://data/first_battle.json", "res://data/second_battle.json"]
 const BLEEDOUT_SECONDS := 18.0
 const PLAYER := 0
 const ENEMY := 1
@@ -50,11 +50,36 @@ var objective_capture_radius := 135.0
 var objective_hold_seconds := 20.0
 var scenario_title := "Relais de Kestrel"
 var objective_name := "Relais"
+var current_scenario_index := 0
 
 
 func _ready() -> void:
 	font = ThemeDB.fallback_font
 	_load_unit_profiles()
+	_start_scenario(0)
+
+
+func _start_scenario(scenario_index: int) -> void:
+	current_scenario_index = posmod(scenario_index, SCENARIO_PATHS.size())
+	squads.clear()
+	cover.clear()
+	cover_types.clear()
+	selected_squads.clear()
+	control_groups.clear()
+	tracers.clear()
+	objective_owner = -1
+	objective_capturing_team = -1
+	objective_contested = false
+	objective_progress = 0.0
+	objective_hold_time = 0.0
+	elapsed = 0.0
+	battle_over = false
+	paused = false
+	help_open = false
+	simulation_speed = 1.0
+	result_text = ""
+	camera_offset = Vector2.ZERO
+	camera_zoom = 1.0
 	if not _load_scenario():
 		_load_default_scenario()
 	var first_player_squad := _player_squad_index(0)
@@ -126,9 +151,10 @@ func _load_default_scenario() -> void:
 
 
 func _load_scenario() -> bool:
-	if not FileAccess.file_exists(SCENARIO_PATH):
+	var scenario_path: String = SCENARIO_PATHS[current_scenario_index]
+	if not FileAccess.file_exists(scenario_path):
 		return false
-	var file := FileAccess.open(SCENARIO_PATH, FileAccess.READ)
+	var file := FileAccess.open(scenario_path, FileAccess.READ)
 	if file == null:
 		return false
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
@@ -868,7 +894,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.keycode == KEY_V:
 			simulation_speed = 2.0 if simulation_speed == 1.0 else 1.0
 		elif event.keycode == KEY_R:
-			get_tree().reload_current_scene()
+			_start_scenario(current_scenario_index)
+		elif event.keycode == KEY_N and battle_over:
+			_start_scenario(current_scenario_index + 1)
 	queue_redraw()
 
 
@@ -1115,7 +1143,7 @@ func _draw() -> void:
 				draw_arc(waypoint_point, 6.0, 0, TAU, 16, Color("#d9e3a0"), 1.0)
 				previous_point = waypoint_point
 	draw_rect(Rect2(0, 674, 1280, 46), Color(0.04, 0.06, 0.07, 0.9))
-	draw_string(font, Vector2(22, 702), "1–4 : groupe   Ctrl + 1–4 : mémoriser   Glisser : sélection   Clic droit : ordre   Maj + clic droit : waypoint   C : formation   H : tenir   T : repli   G : feu   L : recharger   Espace : pause   V : vitesse   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#dce4df"))
+	draw_string(font, Vector2(22, 702), "1–4 : groupe   Ctrl + 1–4 : mémoriser   Glisser : sélection   Clic droit : ordre   Maj + clic droit : waypoint   C : formation   H : tenir   T : repli   G : feu   L : recharger   Espace : pause   V : vitesse   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer   N : suivante", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 35), _objective_status(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 16, objective_color)
 	draw_string(font, Vector2(1000, 58), "PAUSE" if paused or help_open else "Vitesse " + str(int(simulation_speed)) + "x", HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 79), _battle_time_text(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
@@ -1134,7 +1162,7 @@ func _draw() -> void:
 			"Maj + clic droit : ajouter un waypoint à l’ordre",
 			"C : ligne / colonne; H : tenir; T : repli; G : feu libre / suspendu; L : recharger",
 			"WASD / flèches : caméra; clic milieu : glisser; molette : zoom; F : recentrer",
-			"Espace : pause; V : vitesse normale / double; R : rejouer",
+			"Espace : pause; V : vitesse normale / double; R : rejouer; N : mission suivante après résultat",
 		]
 		for i in range(help_lines.size()):
 			draw_string(font, Vector2(330, 230 + i * 38), help_lines[i], HORIZONTAL_ALIGNMENT_LEFT, 620, 15, Color("#dce4df"))
@@ -1147,7 +1175,7 @@ func _draw() -> void:
 		draw_rect(Rect2(0, 0, 1280, 720), Color(0.02, 0.03, 0.04, 0.55))
 		draw_string(font, Vector2(0, 355), result_text, HORIZONTAL_ALIGNMENT_CENTER, 1280, 30, Color.WHITE)
 		draw_string(font, Vector2(0, 389), _battle_time_text() + "   ·   " + _battle_survivor_text(), HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
-		draw_string(font, Vector2(0, 419), "Appuie sur R pour rejouer", HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
+		draw_string(font, Vector2(0, 419), "R : rejouer   ·   N : mission suivante", HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
 
 
 func _world_to_screen(point: Vector2) -> Vector2:
