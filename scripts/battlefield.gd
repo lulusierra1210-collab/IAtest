@@ -23,6 +23,7 @@ var squads: Array[Dictionary] = []
 var cover: Array[Rect2] = []
 var selected_squads: Array[int] = [0]
 var control_groups: Dictionary = {}
+var active_control_group := 0
 var tracers: Array[Dictionary] = []
 var camera_offset := Vector2.ZERO
 var camera_zoom := 1.0
@@ -54,6 +55,7 @@ func _ready() -> void:
 		_load_default_scenario()
 	var first_player_squad := _player_squad_index(0)
 	selected_squads = [first_player_squad] if first_player_squad >= 0 else []
+	active_control_group = 1 if first_player_squad >= 0 else 0
 	var default_group_number := 1
 	for squad_index in range(squads.size()):
 		if squads[squad_index].team != PLAYER:
@@ -84,6 +86,7 @@ func _recall_control_group(group_number: int) -> void:
 			if index >= 0 and index < squads.size() and squads[index].team == PLAYER and not valid_squads.has(index):
 				valid_squads.append(index)
 	selected_squads = valid_squads
+	active_control_group = group_number if not valid_squads.is_empty() else 0
 
 
 func _load_default_scenario() -> void:
@@ -771,6 +774,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.ctrl_pressed:
 				if not selected_squads.is_empty():
 					control_groups[group_number] = selected_squads.duplicate()
+					active_control_group = group_number
 			else:
 				_recall_control_group(group_number)
 		elif event.keycode == KEY_F and not selected_squads.is_empty():
@@ -836,6 +840,7 @@ func _clamp_camera() -> void:
 
 
 func _select_at(point: Vector2, additive: bool = false) -> void:
+	active_control_group = 0
 	var nearest := -1
 	var distance := 28.0
 	for i in range(squads.size()):
@@ -875,6 +880,7 @@ func _enemy_squad_at(point: Vector2, team: int) -> int:
 
 
 func _select_rectangle(screen_a: Vector2, screen_b: Vector2, additive: bool = false) -> void:
+	active_control_group = 0
 	var selection := Rect2(screen_a, screen_b - screen_a).abs()
 	var found: Array[int] = []
 	for i in range(squads.size()):
@@ -973,6 +979,8 @@ func _draw() -> void:
 		var current: Dictionary = squads[selected_squads[0]]
 		var center := _squad_center(current)
 		var selected_label := current.name + "  |  " + str(_living_count(current)) + "/" + str(current.units.size()) + " soldats"
+		if active_control_group > 0:
+			selected_label += "  |  groupe " + str(active_control_group)
 		if selected_squads.size() > 1:
 			selected_label += "  |  " + str(selected_squads.size()) + " escouades sélectionnées"
 		selected_label += "   ·   blessés " + str(_wounded_count(current))
