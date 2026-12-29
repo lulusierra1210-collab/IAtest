@@ -127,7 +127,7 @@ func _add_squad(team: int, center: Vector2, label: String, count: int, role: Str
 		opening_order += Vector2(-36.0, -28.0) if role == "rifle" else Vector2(36.0, 28.0)
 	squads.append({"team": team, "name": label, "units": soldiers, "order": opening_order,
 		"home": center, "has_order": team == ENEMY, "role": role, "command": "attack_move",
-		"formation": "line",
+		"formation": "line", "target_squad": -1, "target_offset": Vector2.ZERO,
 		"waypoints": [], "fire_mode": "free", "ai_state": "advance", "retreat_timer": 0.0,
 		"bound_team": 0, "bound_timer": 3.0, "bound_active": false})
 
@@ -154,6 +154,17 @@ func _process(delta: float) -> void:
 	_update_objective(delta)
 	for si in range(squads.size()):
 		var squad: Dictionary = squads[si]
+		var target_squad_index := int(squad.get("target_squad", -1))
+		if target_squad_index >= 0 and target_squad_index < squads.size() and squads[target_squad_index].team != squad.team and _active_count(squads[target_squad_index]) > 0:
+			squad.order = _squad_center(squads[target_squad_index]) + squad.get("target_offset", Vector2.ZERO)
+			squad.has_order = true
+		elif target_squad_index >= 0:
+			squad.target_squad = -1
+			squad.target_offset = Vector2.ZERO
+			squad.order = _squad_center(squad)
+			squad.has_order = true
+			squad.command = "hold"
+			squad.waypoints.clear()
 		var visible_enemy_index := _visible_enemy_squad(si)
 		if squad.team == ENEMY:
 			if squad.ai_state == "retreat":
@@ -217,7 +228,7 @@ func _process(delta: float) -> void:
 				_process_medic(si, ui, squad, unit, delta)
 				squad.units[ui] = unit
 				continue
-			var target := _nearest_visible_enemy(unit.pos, squad.team)
+			var target := _nearest_visible_enemy(unit.pos, squad.team, int(squad.get("target_squad", -1)))
 			var target_range := _weapon_range(unit.role)
 			var in_range := target.size() > 0 and unit.pos.distance_to(target.pos) <= target_range and _has_line_of_sight(unit.pos, target.pos)
 			var bounding_unit_advances := bounding_active and unit.fireteam == squad.bound_team
@@ -421,7 +432,19 @@ func _nearest_enemy_unit(from: Vector2, team: int) -> Dictionary:
 	return best
 
 
-func _nearest_visible_enemy(from: Vector2, team: int) -> Dictionary:
+func _nearest_visible_enemy(from: Vector2, team: int, preferred_squad: int = -1) -> Dictionary:
+	if preferred_squad >= 0 and preferred_squad < squads.size() and squads[preferred_squad].team != team:
+		var preferred_target: Dictionary = {}
+		var preferred_distance := INF
+		for unit in squads[preferred_squad].units:
+			if not unit.alive or unit.wounded:
+				continue
+			var distance: float = from.distance_to(unit.pos)
+			if distance < preferred_distance and _has_line_of_sight(from, unit.pos):
+				preferred_distance = distance
+				preferred_target = unit
+		if not preferred_target.is_empty():
+			return preferred_target
 	var best: Dictionary = {}
 	var best_distance := INF
 	for squad in squads:
@@ -619,12 +642,23 @@ func _unhandled_input(event: InputEvent) -> void:
 			is_panning = true
 		elif event.button_index == MOUSE_BUTTON_RIGHT and not selected_squads.is_empty() and not battle_over:
 			var world_target := _clamp_world_position(_screen_to_world(event.position))
+			var enemy_target := _enemy_squad_at(world_target, PLAYER)
 			for squad_index in selected_squads:
 				if squad_index >= 0 and squad_index < squads.size():
 					var formation_offset := Vector2(0, selected_squads.find(squad_index) * 55.0)
-					if event.shift_pressed and squads[squad_index].has_order:
+					if enemy_target >= 0:
+						squads[squad_index].target_squad = enemy_target
+						squads[squad_index].target_offset = formation_offset
+						squads[squad_index].order = _squad_center(squads[enemy_target]) + formation_offset
+						squads[squad_index].waypoints.clear()
+						squads[squad_index].has_order = true
+					elif event.shift_pressed and squads[squad_index].has_order:
+						squads[squad_index].target_squad = -1
+						squads[squad_index].target_offset = Vector2.ZERO
 						squads[squad_index].waypoints.append(world_target + formation_offset)
 					else:
+						squads[squad_index].target_squad = -1
+						squads[squad_index].target_offset = Vector2.ZERO
 						squads[squad_index].waypoints.clear()
 						squads[squad_index].order = world_target + formation_offset
 						squads[squad_index].has_order = true
@@ -660,12 +694,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			_clamp_camera()
 		elif event.keycode == KEY_H:
 			for squad_index in selected_squads:
+				squads[squad_index].target_squad = -1
+				squads[squad_index].target_offset = Vector2.ZERO
 				squads[squad_index].order = _squad_center(squads[squad_index])
 				squads[squad_index].has_order = true
 				squads[squad_index].command = "hold"
 				squads[squad_index].waypoints.clear()
 		elif event.keycode == KEY_T:
 			for squad_index in selected_squads:
+				squads[squad_index].target_squad = -1
+				squads[squad_index].target_offset = Vector2.ZERO
 				squads[squad_index].order = squads[squad_index].home
 				squads[squad_index].has_order = true
 				squads[squad_index].command = "retreat"
@@ -733,6 +771,22 @@ func _select_at(point: Vector2, additive: bool = false) -> void:
 			selected_squads = [nearest]
 	elif not additive:
 		selected_squads.clear()
+
+
+func _enemy_squad_at(point: Vector2, team: int) -> int:
+	var nearest := -1
+	var nearest_distance := 28.0
+	for squad_index in range(squads.size()):
+		if squads[squad_index].team == team:
+			continue
+		for unit in squads[squad_index].units:
+			if not unit.alive or unit.wounded:
+				continue
+			var distance: float = point.distance_to(unit.pos)
+			if distance < nearest_distance:
+				nearest_distance = distance
+				nearest = squad_index
+	return nearest
 
 
 func _select_rectangle(screen_a: Vector2, screen_b: Vector2, additive: bool = false) -> void:
@@ -833,6 +887,9 @@ func _draw() -> void:
 		draw_string(font, Vector2(24, 58), "Clic droit : déplacer / engager", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#b9c9c5"))
 		draw_string(font, Vector2(24, 79), _role_summary(current), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c7d7d0"))
 		var command_text := _command_label(current.command)
+		var focused_target := int(current.get("target_squad", -1))
+		if focused_target >= 0 and focused_target < squads.size() and _active_count(squads[focused_target]) > 0:
+			command_text += " · cible " + str(squads[focused_target].name)
 		if current.bound_active:
 			command_text += "   ·   équipe mobile " + str(current.bound_team + 1)
 		var fire_text := "feu libre" if current.fire_mode == "free" else "tir suspendu"
