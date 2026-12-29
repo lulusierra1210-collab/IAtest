@@ -15,6 +15,7 @@ Ouvre ce dossier dans Godot 4.3 ou plus récent, puis lance `scenes/battlefield.
 - Molette : zoomer; clic du milieu ou `WASD` / flèches : déplacer la caméra
 - `F` : recentrer la caméra sur l'escouade sélectionnée
 - `H` : tenir la position; `T` : repli vers le point de départ
+- `G` : basculer entre feu libre et tir suspendu
 - Clic gauche sur la mini-carte : déplacer la caméra
 - `R` : recommencer la bataille
 
