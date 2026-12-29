@@ -197,7 +197,7 @@ func _add_squad(team: int, center: Vector2, label: String, count: int, role: Str
 		var row := i / 5
 		var col := i % 5
 		var soldier_role := "heavy" if role == "heavy" else "rifle"
-		if i < unit_roles.size() and unit_profiles.has(str(unit_roles[i])):
+		if i < unit_roles.size() and UNIT_PROFILES.has(str(unit_roles[i])):
 			soldier_role = str(unit_roles[i])
 		elif team == PLAYER and role == "rifle" and count == 10:
 			soldier_role = clone_roles[i]
