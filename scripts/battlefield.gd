@@ -51,6 +51,19 @@ func _ready() -> void:
 	_load_unit_profiles()
 	if not _load_scenario():
 		_load_default_scenario()
+	var first_player_squad := _player_squad_index(0)
+	selected_squads = [first_player_squad] if first_player_squad >= 0 else []
+
+
+func _player_squad_index(ordinal: int) -> int:
+	var player_index := 0
+	for squad_index in range(squads.size()):
+		if squads[squad_index].team != PLAYER:
+			continue
+		if player_index == ordinal:
+			return squad_index
+		player_index += 1
+	return -1
 
 
 func _load_default_scenario() -> void:
@@ -725,9 +738,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_clamp_camera()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_1:
-			selected_squads = [0]
+			var first_player_squad := _player_squad_index(0)
+			selected_squads = [first_player_squad] if first_player_squad >= 0 else []
 		elif event.keycode == KEY_2:
-			selected_squads = [1]
+			var second_player_squad := _player_squad_index(1)
+			selected_squads = [second_player_squad] if second_player_squad >= 0 else []
 		elif event.keycode == KEY_F and not selected_squads.is_empty():
 			var focus_center := _selected_squads_center()
 			camera_offset = _world_to_projected(focus_center) - get_viewport_rect().size / (2.0 * camera_zoom)
