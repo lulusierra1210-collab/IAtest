@@ -64,7 +64,7 @@ func _add_squad(team: int, center: Vector2, label: String, count: int, role: Str
 			"pos": center + Vector2(col * 17.0 - 34.0, row * 22.0 - 11.0),
 			"hp": 100.0, "suppression": 0.0, "cooldown": randf_range(0.1, 0.8),
 			"role": soldier_role, "fireteam": i % 2, "ammo": magazine, "max_ammo": magazine, "reload": 0.0, "alive": true,
-		"wounded": false, "bleedout": 0.0,
+			"wounded": false, "bleedout": 0.0,
 		})
 	var opening_order := OBJECTIVE_POSITION if team == ENEMY else center
 	if team == ENEMY:
