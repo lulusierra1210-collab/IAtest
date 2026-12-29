@@ -35,10 +35,11 @@ func _add_squad(team: int, center: Vector2, label: String, count: int, role: Str
 	for i in range(count):
 		var row := i / 5
 		var col := i % 5
+		var magazine := 8 if role == "heavy" else 12
 		soldiers.append({
 			"pos": center + Vector2(col * 17.0 - 34.0, row * 22.0 - 11.0),
 			"hp": 100.0, "suppression": 0.0, "cooldown": randf_range(0.1, 0.8),
-			"ammo": 8 if role == "heavy" else 12, "alive": true,
+			"ammo": magazine, "max_ammo": magazine, "reload": 0.0, "alive": true,
 		})
 	squads.append({"team": team, "name": label, "units": soldiers, "order": center,
 		"has_order": false, "role": role})
@@ -65,26 +66,66 @@ func _process(delta: float) -> void:
 				continue
 			unit.suppression = maxf(0.0, unit.suppression - delta * 0.09)
 			unit.cooldown -= delta
+			if unit.reload > 0.0:
+				unit.reload = maxf(0.0, unit.reload - delta)
+				if unit.reload == 0.0:
+					unit.ammo = unit.max_ammo
+			elif unit.ammo <= 0:
+				unit.reload = 2.4 if squad.role == "heavy" else 2.0
 			var target := _nearest_enemy_unit(unit.pos, squad.team)
 			var target_range := 205.0 if squad.role == "heavy" else 170.0
 			var in_range := target.size() > 0 and unit.pos.distance_to(target.pos) <= target_range and _has_line_of_sight(unit.pos, target.pos)
-			if in_range and unit.cooldown <= 0.0 and unit.ammo > 0:
-				unit.cooldown = 1.15 if squad.role == "heavy" else 1.55
-				unit.ammo -= 1
-				target.hp -= 18.0 if squad.role == "heavy" else 13.0
-				target.suppression = minf(1.0, target.suppression + 0.24)
-				if target.hp <= 0.0:
-					target.alive = false
-					_check_victory()
+			if in_range:
+				if unit.reload <= 0.0 and unit.cooldown <= 0.0 and unit.ammo > 0:
+					unit.cooldown = 1.15 if squad.role == "heavy" else 1.55
+					unit.ammo -= 1
+					target.hp -= 18.0 if squad.role == "heavy" else 13.0
+					target.suppression = minf(1.0, target.suppression + 0.24)
+					if target.hp <= 0.0:
+						target.alive = false
+						_check_victory()
 			else:
 				var destination := _formation_point(squad, ui)
 				if unit.suppression > 0.48:
 					destination = _cover_position(unit.pos, destination)
+				destination = _navigation_waypoint(unit.pos, destination)
 				var speed := 58.0 * (1.0 - unit.suppression * 0.55)
 				unit.pos = unit.pos.move_toward(destination, speed * delta)
 			squad.units[ui] = unit
 		squads[si] = squad
 	queue_redraw()
+
+
+func _navigation_waypoint(from: Vector2, destination: Vector2) -> Vector2:
+	for rect in cover:
+		if not _segment_hits_rect(from, destination, rect):
+			continue
+		var margin := 20.0
+		var corners := [
+			rect.position + Vector2(-margin, -margin),
+			Vector2(rect.end.x + margin, rect.position.y - margin),
+			Vector2(rect.position.x - margin, rect.end.y + margin),
+			rect.end + Vector2(margin, margin),
+		]
+		var best_point := destination
+		var best_cost := INF
+		for corner in corners:
+			if _segment_hits_rect(from, corner, rect):
+				continue
+			var cost: float = from.distance_to(corner) + corner.distance_to(destination)
+			if cost < best_cost:
+				best_cost = cost
+				best_point = corner
+		return best_point
+	return destination
+
+
+func _segment_hits_rect(from: Vector2, destination: Vector2, rect: Rect2) -> bool:
+	var steps := maxi(1, int(from.distance_to(destination) / 8.0))
+	for step in range(1, steps):
+		if rect.has_point(from.lerp(destination, float(step) / float(steps))):
+			return true
+	return false
 
 
 func _formation_point(squad: Dictionary, index: int) -> Vector2:
