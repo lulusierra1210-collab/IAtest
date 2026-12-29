@@ -1,6 +1,6 @@
 extends Node2D
 
-const MAP_SIZE := Vector2(1280.0, 720.0)
+const MAP_SIZE := Vector2(1600.0, 900.0)
 const PLAYER := 0
 const ENEMY := 1
 const CLONE_COLOR := Color("#78c9db")
@@ -8,7 +8,13 @@ const DROID_COLOR := Color("#d58361")
 
 var squads: Array[Dictionary] = []
 var cover: Array[Rect2] = []
-var selected_squad := -1
+var selected_squads: Array[int] = [0]
+var camera_offset := Vector2.ZERO
+var camera_zoom := 1.0
+var drag_origin := Vector2.ZERO
+var drag_current := Vector2.ZERO
+var is_selecting := false
+var is_panning := false
 var next_shot := 0.0
 var elapsed := 0.0
 var battle_over := false
@@ -23,11 +29,10 @@ func _ready() -> void:
 		Rect2(760, 190, 120, 34), Rect2(990, 400, 145, 32),
 		Rect2(590, 90, 34, 105), Rect2(870, 500, 34, 105),
 	]
-	_add_squad(PLAYER, Vector2(180, 280), "Clones â€” ligne", 10, "rifle")
-	_add_squad(PLAYER, Vector2(180, 455), "Clones â€” appui", 8, "heavy")
-	_add_squad(ENEMY, Vector2(1090, 280), "Droids â€” ligne", 10, "rifle")
-	_add_squad(ENEMY, Vector2(1090, 455), "Droids â€” appui", 8, "heavy")
-	selected_squad = 0
+	_add_squad(PLAYER, Vector2(180, 280), "Clones — ligne", 10, "rifle")
+	_add_squad(PLAYER, Vector2(180, 455), "Clones — appui", 8, "heavy")
+	_add_squad(ENEMY, Vector2(1090, 280), "Droids — ligne", 10, "rifle")
+	_add_squad(ENEMY, Vector2(1090, 455), "Droids — appui", 8, "heavy")
 
 
 func _add_squad(team: int, center: Vector2, label: String, count: int, role: String) -> void:
@@ -46,6 +51,18 @@ func _add_squad(team: int, center: Vector2, label: String, count: int, role: Str
 
 
 func _process(delta: float) -> void:
+	var camera_direction := Vector2.ZERO
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		camera_direction.x -= 1.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		camera_direction.x += 1.0
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		camera_direction.y -= 1.0
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		camera_direction.y += 1.0
+	if camera_direction != Vector2.ZERO:
+		camera_offset += camera_direction.normalized() * 420.0 * delta / camera_zoom
+		_clamp_camera()
 	if battle_over:
 		queue_redraw()
 		return
@@ -219,23 +236,68 @@ func _check_victory() -> void:
 				enemy_alive = true
 	if not enemy_alive or not player_alive:
 		battle_over = true
-		result_text = "Victoire de la RÃ©publique" if player_alive else "La RÃ©publique a perdu le terrain"
+		result_text = "Victoire de la République" if player_alive else "La République a perdu le terrain"
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
-			_select_at(event.position)
-		elif event.button_index == MOUSE_BUTTON_RIGHT and selected_squad >= 0 and not battle_over:
-			squads[selected_squad].order = event.position
-			squads[selected_squad].has_order = true
+			drag_origin = event.position
+			drag_current = event.position
+			is_selecting = true
+		elif event.button_index == MOUSE_BUTTON_MIDDLE:
+			is_panning = true
+		elif event.button_index == MOUSE_BUTTON_RIGHT and not selected_squads.is_empty() and not battle_over:
+			var world_target := _screen_to_world(event.position)
+			for squad_index in selected_squads:
+				if squad_index >= 0 and squad_index < squads.size():
+					squads[squad_index].order = world_target + Vector2(0, selected_squads.find(squad_index) * 55.0)
+					squads[squad_index].has_order = true
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_zoom_at(event.position, 1.12)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_zoom_at(event.position, 1.0 / 1.12)
+	elif event is InputEventMouseButton and not event.pressed:
+		if event.button_index == MOUSE_BUTTON_LEFT and is_selecting:
+			is_selecting = false
+			if drag_origin.distance_to(event.position) > 10.0:
+				_select_rectangle(drag_origin, event.position)
+			else:
+				_select_at(_screen_to_world(event.position))
+		elif event.button_index == MOUSE_BUTTON_MIDDLE:
+			is_panning = false
+	elif event is InputEventMouseMotion:
+		if is_selecting:
+			drag_current = event.position
+		if is_panning:
+			camera_offset -= event.relative / camera_zoom
+			_clamp_camera()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_1:
-			selected_squad = 0
+			selected_squads = [0]
 		elif event.keycode == KEY_2:
-			selected_squad = 1
+			selected_squads = [1]
 		elif event.keycode == KEY_R:
 			get_tree().reload_current_scene()
+	queue_redraw()
+
+
+func _screen_to_world(point: Vector2) -> Vector2:
+	return point / camera_zoom + camera_offset
+
+
+func _zoom_at(point: Vector2, factor: float) -> void:
+	var anchor := _screen_to_world(point)
+	camera_zoom = clampf(camera_zoom * factor, 0.65, 1.7)
+	camera_offset = anchor - point / camera_zoom
+	_clamp_camera()
+
+
+func _clamp_camera() -> void:
+	var viewport_size := get_viewport_rect().size
+	var maximum := MAP_SIZE - viewport_size / camera_zoom
+	camera_offset.x = clampf(camera_offset.x, minf(0.0, maximum.x), maxf(0.0, maximum.x))
+	camera_offset.y = clampf(camera_offset.y, minf(0.0, maximum.y), maxf(0.0, maximum.y))
 
 
 func _select_at(point: Vector2) -> void:
@@ -252,15 +314,33 @@ func _select_at(point: Vector2) -> void:
 				distance = candidate
 				nearest = i
 	if nearest >= 0:
-		selected_squad = nearest
+		selected_squads = [nearest]
+	else:
+		selected_squads.clear()
+
+
+func _select_rectangle(screen_a: Vector2, screen_b: Vector2) -> void:
+	var a := _screen_to_world(screen_a)
+	var b := _screen_to_world(screen_b)
+	var selection := Rect2(a, b - a).abs()
+	var found: Array[int] = []
+	for i in range(squads.size()):
+		if squads[i].team != PLAYER:
+			continue
+		for unit in squads[i].units:
+			if unit.alive and selection.has_point(unit.pos):
+				found.append(i)
+				break
+	selected_squads = found
 
 
 func _draw() -> void:
+	draw_set_transform(-camera_offset * camera_zoom, 0.0, Vector2(camera_zoom, camera_zoom))
 	draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), Color("#27343a"))
-	for x in range(0, 1280, 40):
-		draw_line(Vector2(x, 0), Vector2(x, 720), Color(0.75, 0.82, 0.8, 0.045), 1.0)
-	for y in range(0, 720, 40):
-		draw_line(Vector2(0, y), Vector2(1280, y), Color(0.75, 0.82, 0.8, 0.045), 1.0)
+	for x in range(0, 1600, 40):
+		draw_line(Vector2(x, 0), Vector2(x, 900), Color(0.75, 0.82, 0.8, 0.045), 1.0)
+	for y in range(0, 900, 40):
+		draw_line(Vector2(0, y), Vector2(1600, y), Color(0.75, 0.82, 0.8, 0.045), 1.0)
 	for rect in cover:
 		draw_rect(rect, Color("#536254"))
 		draw_rect(Rect2(rect.position + Vector2(3, 3), rect.size - Vector2(6, 6)), Color("#68755f"), false, 2.0)
@@ -272,24 +352,38 @@ func _draw() -> void:
 				# Downed soldiers remain visible as battlefield state.
 				draw_circle(unit.pos, 5.0, Color("#453b3b"))
 				continue
-			if i == selected_squad:
+			if selected_squads.has(i):
 				draw_arc(unit.pos, 10.0, 0, TAU, 28, Color(0.96, 0.9, 0.55, 0.78), 1.5)
 			draw_circle(unit.pos, 6.0, color.darkened(0.35))
 			draw_circle(unit.pos, 4.0, color)
 			if unit.suppression > 0.4:
 				draw_arc(unit.pos, 9.0, -PI, PI * unit.suppression, 20, Color("#f0cf69"), 2.0)
-	if selected_squad >= 0:
-		var current: Dictionary = squads[selected_squad]
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if not selected_squads.is_empty():
+		var current: Dictionary = squads[selected_squads[0]]
 		var center := _squad_center(current)
-		draw_string(font, Vector2(24, 35), current.name + "  |  " + str(_living_count(current)) + "/" + str(current.units.size()) + " soldats", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#edf1e8"))
-		draw_string(font, Vector2(24, 58), "Ordre : clic droit pour dÃ©placer / engager", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#b9c9c5"))
-		if current.has_order:
-			draw_line(center, current.order, Color(0.7, 0.85, 0.6, 0.35), 1.0)
-			draw_arc(current.order, 9.0, 0, TAU, 20, Color("#d9e3a0"), 1.5)
+		var selected_label := current.name + "  |  " + str(_living_count(current)) + "/" + str(current.units.size()) + " soldats"
+		if selected_squads.size() > 1:
+			selected_label += "  |  " + str(selected_squads.size()) + " escouades sélectionnées"
+		draw_string(font, Vector2(24, 35), selected_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#edf1e8"))
+		draw_string(font, Vector2(24, 58), "Clic droit : déplacer / engager", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#b9c9c5"))
+		for squad_index in selected_squads:
+			var selected: Dictionary = squads[squad_index]
+			if selected.has_order:
+				var squad_center := _world_to_screen(_squad_center(selected))
+				var order_point := _world_to_screen(selected.order)
+				draw_line(squad_center, order_point, Color(0.7, 0.85, 0.6, 0.35), 1.0)
+				draw_arc(order_point, 9.0, 0, TAU, 20, Color("#d9e3a0"), 1.5)
 	draw_rect(Rect2(0, 674, 1280, 46), Color(0.04, 0.06, 0.07, 0.9))
-	draw_string(font, Vector2(22, 702), "1 / 2 : sÃ©lectionner une escouade     Clic gauche : sÃ©lectionner     Clic droit : ordre     R : recommencer", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#dce4df"))
+	draw_string(font, Vector2(22, 702), "1 / 2 : escouade     Glisser : sélectionner plusieurs     Clic droit : ordre     Molette : zoom     Milieu / WASD : caméra     R : rejouer", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#dce4df"))
+	if is_selecting and drag_origin.distance_to(drag_current) > 4.0:
+		draw_rect(Rect2(drag_origin, drag_current - drag_origin).abs(), Color(0.6, 0.85, 0.8, 0.12), true)
+		draw_rect(Rect2(drag_origin, drag_current - drag_origin).abs(), Color("#9ad7d0"), false, 1.0)
 	if battle_over:
 		draw_rect(Rect2(0, 0, 1280, 720), Color(0.02, 0.03, 0.04, 0.55))
 		draw_string(font, Vector2(0, 355), result_text, HORIZONTAL_ALIGNMENT_CENTER, 1280, 30, Color.WHITE)
 		draw_string(font, Vector2(0, 389), "Appuie sur R pour rejouer", HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
 
+
+func _world_to_screen(point: Vector2) -> Vector2:
+	return (point - camera_offset) * camera_zoom
