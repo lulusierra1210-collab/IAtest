@@ -50,8 +50,9 @@ func _add_squad(team: int, center: Vector2, label: String, count: int, role: Str
 			"hp": 100.0, "suppression": 0.0, "cooldown": randf_range(0.1, 0.8),
 			"role": soldier_role, "ammo": magazine, "max_ammo": magazine, "reload": 0.0, "alive": true,
 		})
-	squads.append({"team": team, "name": label, "units": soldiers, "order": center,
-		"has_order": false, "role": role})
+	var opening_order := center + Vector2(-320.0, 0.0) if team == ENEMY else center
+	squads.append({"team": team, "name": label, "units": soldiers, "order": opening_order,
+		"home": center, "has_order": team == ENEMY, "role": role, "ai_state": "advance", "retreat_timer": 0.0})
 
 
 func _process(delta: float) -> void:
@@ -74,12 +75,26 @@ func _process(delta: float) -> void:
 	next_shot -= delta
 	for si in range(squads.size()):
 		var squad: Dictionary = squads[si]
-		var enemy_target := _nearest_enemy_squad(si)
-		if squad.team == ENEMY and enemy_target >= 0:
-			var player_center := _squad_center(squads[enemy_target])
-			if not squad.has_order or squad.order.distance_to(player_center) > 90.0:
-				squad.order = player_center + Vector2(-105, (si - 2) * 55)
-				squad.has_order = true
+		if squad.team == ENEMY:
+			if squad.ai_state == "retreat":
+				squad.retreat_timer -= delta
+				if squad.retreat_timer <= 0.0:
+					squad.ai_state = "advance"
+					squad.has_order = false
+			else:
+				var remaining_ratio := float(_living_count(squad)) / float(maxi(1, squad.units.size()))
+				if remaining_ratio <= 0.4 or _average_suppression(squad) >= 0.68:
+					squad.ai_state = "retreat"
+					squad.retreat_timer = 4.5
+					squad.order = squad.home
+					squad.has_order = true
+			if squad.ai_state == "advance":
+				var enemy_target := _visible_enemy_squad(si)
+				if enemy_target >= 0:
+					var player_center := _squad_center(squads[enemy_target])
+					if not squad.has_order or squad.order.distance_to(player_center) > 90.0:
+						squad.order = player_center + Vector2(-105, (si - 2) * 55)
+						squad.has_order = true
 			squads[si] = squad
 		for ui in range(squad.units.size()):
 			var unit: Dictionary = squad.units[ui]
@@ -266,18 +281,33 @@ func _nearest_enemy_unit(from: Vector2, team: int) -> Dictionary:
 	return best
 
 
-func _nearest_enemy_squad(index: int) -> int:
+func _visible_enemy_squad(index: int) -> int:
 	var best_index := -1
 	var best_distance := INF
-	var center := _squad_center(squads[index])
 	for i in range(squads.size()):
 		if squads[i].team == squads[index].team or _living_count(squads[i]) == 0:
 			continue
-		var distance := center.distance_to(_squad_center(squads[i]))
-		if distance < best_distance:
-			best_distance = distance
-			best_index = i
+		for observer in squads[index].units:
+			if not observer.alive:
+				continue
+			for target in squads[i].units:
+				if not target.alive:
+					continue
+				var distance: float = observer.pos.distance_to(target.pos)
+				if distance <= 430.0 and distance < best_distance and _has_line_of_sight(observer.pos, target.pos):
+					best_distance = distance
+					best_index = i
 	return best_index
+
+
+func _average_suppression(squad: Dictionary) -> float:
+	var total := 0.0
+	var count := 0
+	for unit in squad.units:
+		if unit.alive:
+			total += unit.suppression
+			count += 1
+	return total / maxf(1.0, float(count))
 
 
 func _squad_center(squad: Dictionary) -> Vector2:
