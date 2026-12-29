@@ -773,8 +773,9 @@ func _draw() -> void:
 			draw_circle(unit.pos, 4.0, unit_color)
 			if unit.role == "leader":
 				var commander_orange := Color("#f28a3b") if squad.team == PLAYER else Color("#c96d3d")
-				draw_arc(unit.pos, 7.0, -PI, 0.0, 12, commander_orange, 2.2)
-				draw_line(unit.pos + Vector2(-3.0, 1.0), unit.pos + Vector2(3.0, 1.0), commander_orange, 1.5)
+				draw_line(unit.pos + Vector2(0.0, -3.0), unit.pos + Vector2(0.0, 3.0), commander_orange, 1.6)
+				draw_circle(unit.pos + Vector2(-4.5, 0.0), 1.8, commander_orange)
+				draw_circle(unit.pos + Vector2(4.5, 0.0), 1.8, commander_orange)
 			if unit.suppression > 0.4:
 				draw_arc(unit.pos, 9.0, -PI, PI * unit.suppression, 20, Color("#f0cf69"), 2.0)
 			var health_ratio := clampf(unit.hp / 100.0, 0.0, 1.0)
