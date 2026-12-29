@@ -135,7 +135,7 @@ func _process(delta: float) -> void:
 					destination = _cover_position(unit.pos, destination)
 				destination = _navigation_waypoint(unit.pos, destination)
 				var speed := 58.0 * (1.0 - unit.suppression * 0.55)
-				unit.pos = unit.pos.move_toward(destination, speed * delta)
+				unit.pos = _clamp_world_position(unit.pos.move_toward(destination, speed * delta))
 			squad.units[ui] = unit
 		squads[si] = squad
 	queue_redraw()
@@ -189,7 +189,7 @@ func _process_medic(squad_index: int, unit_index: int, squad: Dictionary, medic:
 		destination = _cover_position(medic.pos, destination)
 	destination = _navigation_waypoint(medic.pos, destination)
 	var speed := 58.0 * (1.0 - medic.suppression * 0.55)
-	medic.pos = medic.pos.move_toward(destination, speed * delta)
+	medic.pos = _clamp_world_position(medic.pos.move_toward(destination, speed * delta))
 
 
 func _nearest_wounded_ally(squad_index: int, from: Vector2) -> Dictionary:
@@ -355,7 +355,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_MIDDLE:
 			is_panning = true
 		elif event.button_index == MOUSE_BUTTON_RIGHT and not selected_squads.is_empty() and not battle_over:
-			var world_target := _screen_to_world(event.position)
+			var world_target := _clamp_world_position(_screen_to_world(event.position))
 			for squad_index in selected_squads:
 				if squad_index >= 0 and squad_index < squads.size():
 					squads[squad_index].order = world_target + Vector2(0, selected_squads.find(squad_index) * 55.0)
@@ -409,6 +409,10 @@ func _screen_to_world(point: Vector2) -> Vector2:
 	var x := projected.x - MAP_SIZE.y * 0.5
 	var y := projected.y
 	return Vector2(x + 2.0 * y, 2.0 * y - x)
+
+
+func _clamp_world_position(point: Vector2) -> Vector2:
+	return Vector2(clampf(point.x, 0.0, MAP_SIZE.x), clampf(point.y, 0.0, MAP_SIZE.y))
 
 
 func _zoom_at(point: Vector2, factor: float) -> void:
