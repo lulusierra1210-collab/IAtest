@@ -90,6 +90,19 @@ func _recall_control_group(group_number: int) -> void:
 	active_control_group = group_number if not valid_squads.is_empty() else 0
 
 
+func _reload_selected_squads() -> void:
+	for squad_index in selected_squads:
+		if squad_index < 0 or squad_index >= squads.size():
+			continue
+		var squad: Dictionary = squads[squad_index]
+		for unit_index in range(squad.units.size()):
+			var unit: Dictionary = squad.units[unit_index]
+			if unit.alive and not unit.wounded and unit.max_ammo > 0 and unit.ammo < unit.max_ammo and unit.reload <= 0.0:
+				unit.reload = _profile(unit.role).reload
+				squad.units[unit_index] = unit
+		squads[squad_index] = squad
+
+
 func _load_default_scenario() -> void:
 	squads.clear()
 	scenario_title = "Relais de Kestrel"
@@ -817,6 +830,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			for squad_index in selected_squads:
 				var next_mode := "hold_fire" if squads[squad_index].fire_mode == "free" else "free"
 				squads[squad_index].fire_mode = next_mode
+		elif event.keycode == KEY_L:
+			_reload_selected_squads()
 		elif event.keycode == KEY_C:
 			for squad_index in selected_squads:
 				var next_formation := "column" if squads[squad_index].get("formation", "line") == "line" else "line"
@@ -1062,7 +1077,7 @@ func _draw() -> void:
 				draw_arc(waypoint_point, 6.0, 0, TAU, 16, Color("#d9e3a0"), 1.0)
 				previous_point = waypoint_point
 	draw_rect(Rect2(0, 674, 1280, 46), Color(0.04, 0.06, 0.07, 0.9))
-	draw_string(font, Vector2(22, 702), "1–4 : groupe   Ctrl + 1–4 : mémoriser   Glisser : sélection   Clic droit : ordre   Maj + clic droit : waypoint   C : formation   H : tenir   T : repli   G : feu   Espace : pause   V : vitesse   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#dce4df"))
+	draw_string(font, Vector2(22, 702), "1–4 : groupe   Ctrl + 1–4 : mémoriser   Glisser : sélection   Clic droit : ordre   Maj + clic droit : waypoint   C : formation   H : tenir   T : repli   G : feu   L : recharger   Espace : pause   V : vitesse   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 35), _objective_status(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 16, objective_color)
 	draw_string(font, Vector2(1000, 58), "PAUSE" if paused else "Vitesse " + str(int(simulation_speed)) + "x", HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 79), _battle_time_text(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
