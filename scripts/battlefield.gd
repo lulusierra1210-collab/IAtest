@@ -466,6 +466,17 @@ func _squad_center(squad: Dictionary) -> Vector2:
 	return sum / maxf(1.0, float(count))
 
 
+func _selected_squads_center() -> Vector2:
+	var center := Vector2.ZERO
+	var valid_count := 0
+	for squad_index in selected_squads:
+		if squad_index < 0 or squad_index >= squads.size():
+			continue
+		center += _squad_center(squads[squad_index])
+		valid_count += 1
+	return center / float(maxi(1, valid_count))
+
+
 func _living_count(squad: Dictionary) -> int:
 	var count := 0
 	for unit in squad.units:
@@ -603,7 +614,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.keycode == KEY_2:
 			selected_squads = [1]
 		elif event.keycode == KEY_F and not selected_squads.is_empty():
-			var focus_center := _squad_center(squads[selected_squads[0]])
+			var focus_center := _selected_squads_center()
 			camera_offset = _world_to_projected(focus_center) - get_viewport_rect().size / (2.0 * camera_zoom)
 			_clamp_camera()
 		elif event.keycode == KEY_H:
