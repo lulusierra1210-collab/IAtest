@@ -37,6 +37,7 @@ var result_text := ""
 var font: Font
 var objective_owner := -1
 var objective_capturing_team := -1
+var objective_contested := false
 var objective_progress := 0.0
 var objective_hold_time := 0.0
 var objective_position := Vector2(650.0, 370.0)
@@ -536,8 +537,10 @@ func _update_objective(delta: float) -> void:
 			if unit.alive and not unit.wounded and unit.pos.distance_to(objective_position) <= objective_capture_radius:
 				nearby[squad.team] += 1
 	if nearby[PLAYER] > 0 and nearby[ENEMY] > 0:
+		objective_contested = true
 		objective_hold_time = 0.0
 		return
+	objective_contested = false
 	var team := PLAYER if nearby[PLAYER] > 0 else ENEMY if nearby[ENEMY] > 0 else -1
 	if team < 0:
 		objective_hold_time = 0.0
@@ -568,6 +571,8 @@ func _update_tracers(delta: float) -> void:
 
 
 func _objective_status() -> String:
+	if objective_contested:
+		return "Poste contesté"
 	if objective_owner >= 0:
 		var owner_name := "République" if objective_owner == PLAYER else "Droïdes"
 		return owner_name + " : " + str(int(objective_hold_time)) + "/" + str(int(objective_hold_seconds)) + " s"
@@ -772,6 +777,8 @@ func _draw() -> void:
 		objective_color = CLONE_COLOR
 	elif objective_capturing_team == ENEMY:
 		objective_color = DROID_COLOR
+	if objective_contested:
+		objective_color = Color("#d6b66f")
 	draw_arc(objective_position, objective_capture_radius, 0.0, TAU, 48, Color(objective_color, 0.42), 2.0)
 	if objective_progress > 0.0 and objective_owner < 0:
 		draw_arc(objective_position, objective_capture_radius, -PI * 0.5, -PI * 0.5 + TAU * objective_progress, 48, objective_color, 4.0)
