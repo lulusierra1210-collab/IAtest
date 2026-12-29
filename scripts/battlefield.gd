@@ -978,14 +978,15 @@ func _draw_minimap() -> void:
 	for rect in cover:
 		var center := _projected_to_minimap(_world_to_projected(rect.get_center()))
 		draw_rect(Rect2(center - Vector2(2, 2), Vector2(4, 4)), Color("#87917b"))
-	for squad in squads:
+	for squad_index in range(squads.size()):
+		var squad: Dictionary = squads[squad_index]
 		if _living_count(squad) == 0:
 			continue
 		var dot := _projected_to_minimap(_world_to_projected(_squad_center(squad)))
 		var color := CLONE_COLOR if squad.team == PLAYER else DROID_COLOR
 		draw_circle(dot, 3.0, color)
 		for selected_index in selected_squads:
-			if selected_index >= 0 and selected_index < squads.size() and int(squads[selected_index].get("target_squad", -1)) == squads.find(squad):
+			if selected_index >= 0 and selected_index < squads.size() and int(squads[selected_index].get("target_squad", -1)) == squad_index:
 				draw_arc(dot, 5.0, 0.0, TAU, 16, Color("#f28a3b"), 1.5)
 				break
 	var objective_dot := _projected_to_minimap(_world_to_projected(objective_position))
