@@ -109,6 +109,33 @@ Effectif : 5 commandos.
 
 Le modèle exact des armes, les capacités spéciales éventuelles, les valeurs de résistance et le coût chiffré restent à définir. Ne pas inventer ces paramètres avant validation.
 
+### Unité 05 — Équipe de reconnaissance
+
+**Positionnement :** petite équipe spécialisée dans l'observation, la détection et l'élimination de cibles à distance. Son coût moyen-élevé doit empêcher qu'elle devienne une solution trop facile à produire en grand nombre ou que les armées soient composées presque uniquement de tireurs d'élite.
+
+Effectif : 2 soldats, tous deux tireurs d'élite.
+
+| Caractéristique | Définition |
+|---|---|
+| Effectif | 2 tireurs d'élite |
+| Armement | Fusils de précision |
+| Grenades | Aucune |
+| Longue portée | Excellente précision |
+| Moyenne portée | Bonne efficacité |
+| Courte portée | Faible efficacité |
+| Cibles supplémentaires | Véhicules légers |
+| Résistance | Faible |
+| Coût de déploiement | Moyen-élevé |
+| Rôle | Observation, détection et tir de précision |
+
+#### Comportement et rôle tactique
+- Recherchent des positions offrant une bonne visibilité et un couvert adapté.
+- Repèrent les mouvements et positions ennemis pour renseigner les autres escouades.
+- Peuvent engager les véhicules légers ; leur efficacité exacte contre ces cibles reste à équilibrer.
+- Doivent éviter les combats rapprochés et les échanges prolongés avec l'infanterie.
+- Leur faible effectif et leur faible résistance rendent leur protection importante.
+- Leur coût moyen-élevé limite leur nombre et préserve la diversité des compositions d'armée.
+
 ### Mécaniques communes à prototyper
 1. Sélection et commande d'une escouade ou équipe.
 2. Déplacement avec maintien de la cohésion et gestion des rôles.
@@ -119,13 +146,14 @@ Le modèle exact des armes, les capacités spéciales éventuelles, les valeurs 
 7. Blessures, neutralisation, soins et évacuation.
 8. Ordres de progression, maintien de position, couverture et repli.
 9. Coordination entre éléments d'une escouade : progression sous couverture et appui lourd.
-10. Capacités spéciales : tirs de roquettes sur cibles terrestres/aériennes et saut au jetpack des ARC.
+10. Capacités spéciales : tirs de roquettes sur cibles terrestres/aériennes, saut au jetpack des ARC et observation de reconnaissance.
 
 ### Échelle initiale de test
 - Commencer par une escouade standard complète de 10 clones.
 - Ajouter ensuite l'équipe antivéhicule de 3 soldats.
 - Ajouter l'escouade ARC de 5 soldats et son déplacement au jetpack.
-- Ajouter enfin l'escouade de 5 Commandos clones.
+- Ajouter l'escouade de 5 Commandos clones.
+- Ajouter l'équipe de reconnaissance de 2 tireurs d'élite.
 - Une carte compacte avec plusieurs types de couvert.
 - Une force ennemie simple pour tester les comportements tactiques.
 - Ajouter plusieurs escouades seulement lorsque leurs comportements fonctionnent correctement.
@@ -138,4 +166,4 @@ Le modèle exact des armes, les capacités spéciales éventuelles, les valeurs 
 - Direction artistique finale.
 
 ### Ordre de développement recommandé
-Commencer par l'escouade standard de 10 clones. Implémenter et tester les déplacements individuels, la cohésion, les couverts intelligents, les tirs, les grenades, la suppression et les blessures avant d'ajouter les équipes spécialisées. Développer ensuite les lance-roquettes, puis les ARC et le jetpack, et enfin les Commandos clones.
+Commencer par l'escouade standard de 10 clones. Implémenter et tester les déplacements individuels, la cohésion, les couverts intelligents, les tirs, les grenades, la suppression et les blessures avant d'ajouter les équipes spécialisées. Développer ensuite les lance-roquettes, puis les ARC et le jetpack, les Commandos clones, et enfin la reconnaissance.
