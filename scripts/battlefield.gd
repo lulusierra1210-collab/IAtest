@@ -1133,7 +1133,7 @@ func _draw() -> void:
 		for i in range(help_lines.size()):
 			draw_string(font, Vector2(330, 230 + i * 38), help_lines[i], HORIZONTAL_ALIGNMENT_LEFT, 620, 15, Color("#dce4df"))
 		draw_string(font, Vector2(330, 545), "F1 ou Échap pour fermer", HORIZONTAL_ALIGNMENT_LEFT, 620, 13, Color("#9ad7d0"))
-	if paused and not battle_over:
+	if paused and not battle_over and not help_open:
 		draw_rect(Rect2(0, 0, 1280, 720), Color(0.02, 0.03, 0.04, 0.28))
 		draw_string(font, Vector2(0, 350), "PAUSE", HORIZONTAL_ALIGNMENT_CENTER, 1280, 30, Color.WHITE)
 		draw_string(font, Vector2(0, 380), "Appuie sur Espace pour reprendre", HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
