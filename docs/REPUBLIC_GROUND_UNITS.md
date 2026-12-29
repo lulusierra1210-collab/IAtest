@@ -14,14 +14,16 @@ Le joueur commande principalement des escouades. Les clones exécutent les ordre
 - Le déplacement tactique et la recherche de couvert doivent être autonomes et fiables.
 - Les spécialistes sont intégrés aux escouades plutôt que multipliés en unités isolées.
 
-### Escouade standard de clones – composition de référence
+### Unité 01 — Escouade standard de clones
+
+**Positionnement :** troupe de base de la République, la moins chère à produire et la plus polyvalente. Elle constitue le socle de l'infanterie républicaine.
 
 Effectif total : 10 soldats.
 
 | Rôle | Nombre | Équipement / fonction |
 |---|---:|---|
 | Chef d'escouade | 1 | Commandement et coordination ; pas de grenade |
-| Médecin | 1 | Soins et stabilisation des blessés ; pas de grenade |
+| Médecin | 1 | Soins et stabilisation ; pas de grenade et aucune arme offensive |
 | Soldat à arme longue | 3 | Combat à distance ; une grenade chacun |
 | Soldat à arme courte | 3 | Combat rapproché ; une grenade chacun |
 | Soldat à arme lourde | 2 | Appui et puissance de feu ; pas de grenade |
@@ -30,40 +32,60 @@ Total : 10 soldats, dont 6 porteurs de grenades.
 
 La distinction exacte entre les catégories d'armes longues et courtes, ainsi que les modèles d'armes lourdes, reste à définir avec l'utilisateur. Ne pas attribuer arbitrairement des armes précises avant cette validation.
 
-### Rôles tactiques et comportements attendus
+#### Règles spécifiques du médecin
+- Le médecin ne prend jamais part au combat et ne tire pas sur les ennemis.
+- Il est présent exclusivement pour soigner ses frères d'armes.
+- Il se déplace vers les blessés en tenant compte du danger et recherche un couvert.
+- Il peut stabiliser un blessé grave ; les règles précises de soins et d'évacuation restent à définir.
+- Il ne porte pas de grenade et ne dispose pas d'arme offensive.
 
-#### Chef d'escouade
-- Reçoit et transmet les ordres du joueur.
-- Coordonne la progression et le maintien de la cohésion.
-- Peut donner des consignes simples aux membres ou groupes de l'escouade.
-- Son état peut affecter la coordination si l'escouade le perd.
+#### Autres rôles
+- **Chef d'escouade :** reçoit et transmet les ordres du joueur, coordonne la progression et la cohésion.
+- **Trois soldats à arme longue :** composante de tir à distance, recherche de lignes de vue et couverture de la progression.
+- **Trois soldats à arme courte :** combat rapproché, progression de couvert en couvert, bâtiments et contournement.
+- **Deux soldats à arme lourde :** appui-feu et suppression ; recherche de positions stables. Aucun ne porte de grenade.
 
-#### Médecin
-- Se déplace en tenant compte de la sécurité et de la proximité des blessés.
-- Peut stabiliser un soldat neutralisé ou blessé selon le système de santé à définir.
-- Ne doit pas se précipiter au milieu des tirs : recherche de couvert et évaluation du danger prioritaires.
-- N'est pas équipé de grenade.
+### Unité 02 — Équipe antivéhicule et antiaérienne
 
-#### Trois soldats à arme longue
-- Constituent la composante de tir à distance.
-- Privilégient les lignes de vue et les positions de tir adaptées.
-- Peuvent couvrir la progression des soldats à arme courte.
-- Chaque soldat dispose d'une grenade.
+**Positionnement :** petite équipe spécialisée dans la neutralisation des véhicules terrestres et des unités aériennes.
 
-#### Trois soldats à arme courte
-- Constituent la composante de combat rapproché et de progression.
-- Sont adaptés aux couverts rapprochés, aux bâtiments et aux manœuvres de contournement.
-- Peuvent avancer pendant que les autres soldats assurent la couverture.
-- Chaque soldat dispose d'une grenade.
+- Effectif : 3 soldats.
+- Chaque soldat est équipé d'un lance-roquettes.
+- Chaque soldat dispose de 2 roquettes, soit 6 roquettes au total pour l'équipe.
+- Les lance-roquettes peuvent engager des cibles terrestres et aériennes.
+- Les munitions sont suivies individuellement pour chaque soldat.
+- Après épuisement des roquettes, l'équipe doit être réapprovisionnée pour retrouver sa capacité offensive.
 
-#### Deux soldats à arme lourde
-- Fournissent l'appui-feu et la suppression.
-- Cherchent de préférence des positions stables avec un bon champ de tir.
-- Leur déplacement peut être plus lent ou leur mise en position plus longue, selon l'arme retenue.
-- Aucun des deux ne porte de grenade.
+L'équipe est spécialisée : elle ne remplace pas l'infanterie standard et doit pouvoir compter sur elle pour sa protection. Les caractéristiques détaillées des roquettes, les temps de rechargement, la précision et les règles de verrouillage des cibles aériennes restent à définir.
+
+### Unité 03 — Escouade ARC Troopers
+
+**Positionnement :** unité d'élite d'assaut rapproché, très mobile, conçue pour surprendre et déborder l'ennemi.
+
+Effectif : 5 ARC Troopers.
+
+| Caractéristique | Définition |
+|---|---|
+| Effectif | 5 soldats |
+| Armement | Deux pistolets par soldat, un dans chaque main |
+| Grenades | Une par soldat |
+| Mobilité spéciale | Jetpack |
+| Portée maximale du saut | 10 mètres |
+| Courte portée | Très redoutables |
+| Moyenne portée | Mauvaise précision |
+| Longue portée | Très mauvaise précision |
+
+#### Comportement et rôle tactique
+- Utilisent leur jetpack pour franchir des obstacles, atteindre des positions en hauteur et effectuer des sauts d'assaut allant jusqu'à 10 mètres.
+- Sont particulièrement efficaces à courte portée grâce à leurs deux pistolets.
+- Peuvent employer leurs grenades pour déloger un ennemi d'un couvert ou préparer un assaut.
+- Doivent éviter les échanges de tirs prolongés à moyenne et longue portée, où leur précision est faible.
+- Leur mobilité doit permettre des attaques rapides, des contournements et des replis tactiques.
+
+Les règles de recharge du jetpack, sa consommation d'énergie, le temps de récupération et les éventuelles restrictions de saut restent à définir.
 
 ### Mécaniques communes à prototyper
-1. Sélection et commande d'une escouade de 10 soldats.
+1. Sélection et commande d'une escouade ou équipe.
 2. Déplacement avec maintien de la cohésion et gestion des rôles.
 3. Recherche et évaluation automatiques des couverts par chaque soldat.
 4. Ligne de vue, visibilité et choix de cible.
@@ -71,27 +93,23 @@ La distinction exacte entre les catégories d'armes longues et courtes, ainsi qu
 6. Suppression et réaction au feu.
 7. Blessures, neutralisation, soins et évacuation.
 8. Ordres de progression, maintien de position, couverture et repli.
-9. Coordination entre éléments de l'escouade : progression sous couverture et appui lourd.
+9. Coordination entre éléments d'une escouade : progression sous couverture et appui lourd.
+10. Capacités spéciales : tirs de roquettes sur cibles terrestres/aériennes et saut au jetpack des ARC.
 
 ### Échelle initiale de test
-- Une escouade standard complète de 10 clones comme première unité jouable.
+- Commencer par une escouade standard complète de 10 clones.
+- Ajouter ensuite l'équipe antivéhicule de 3 soldats.
+- Ajouter enfin l'escouade ARC de 5 soldats et son déplacement au jetpack.
 - Une carte compacte avec plusieurs types de couvert.
 - Une force ennemie simple pour tester les comportements tactiques.
-- Ajouter plusieurs escouades seulement lorsque la première fonctionne correctement.
-
-L'effectif de 10 est la composition de référence décidée pour l'escouade standard. Le nombre d'escouades simultanées reste à équilibrer en jeu.
-
-### Autres familles d'unités à étudier ultérieurement
-- Reconnaissance : observation, détection et contournement.
-- Commandos : opérations spécialisées et missions à haut risque.
-- Variantes d'appui : à envisager sans dupliquer inutilement les rôles déjà présents dans l'escouade standard.
+- Ajouter plusieurs escouades seulement lorsque leurs comportements fonctionnent correctement.
 
 ### Hors périmètre initial
-- Véhicules lourds et aviation.
+- Véhicules lourds et aviation comme unités jouables.
 - Construction de base et économie complexe.
 - Grand catalogue d'unités.
 - Arbre technologique complet.
 - Direction artistique finale.
 
 ### Ordre de développement recommandé
-Commencer par une escouade standard de 10 clones. Implémenter et tester les déplacements individuels, la cohésion, les couverts intelligents, les tirs, les grenades, la suppression et les blessures avant d'ajouter d'autres familles d'unités.
+Commencer par l'escouade standard de 10 clones. Implémenter et tester les déplacements individuels, la cohésion, les couverts intelligents, les tirs, les grenades, la suppression et les blessures avant d'ajouter les équipes spécialisées. Développer ensuite les lance-roquettes, puis les ARC et le jetpack.
