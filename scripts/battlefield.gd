@@ -125,10 +125,10 @@ func _load_scenario() -> bool:
 	squads.clear()
 	var objective_value: Variant = parsed.get("objective", {"x": 650.0, "y": 370.0})
 	var objective: Dictionary = objective_value if objective_value is Dictionary else {"x": 650.0, "y": 370.0}
-	scenario_title = str(parsed.get("title", "Mission tactique")).strip_edges()
+	scenario_title = str(parsed.get("title", "Mission tactique")).strip_edges().substr(0, 40)
 	if scenario_title.is_empty():
 		scenario_title = "Mission tactique"
-	objective_name = str(objective.get("name", "Point de contrôle")).strip_edges()
+	objective_name = str(objective.get("name", "Point de contrôle")).strip_edges().substr(0, 24)
 	if objective_name.is_empty():
 		objective_name = "Point de contrôle"
 	objective_position = _clamp_world_position(Vector2(float(objective.get("x", 650.0)), float(objective.get("y", 370.0))))
