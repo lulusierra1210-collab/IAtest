@@ -591,6 +591,11 @@ func _select_rectangle(screen_a: Vector2, screen_b: Vector2) -> void:
 func _draw() -> void:
 	draw_set_transform_matrix(_world_transform())
 	draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), Color("#27343a"))
+	for x in range(20):
+		for y in range(16):
+			var tile_color := Color("#29373b") if (x + y) % 2 == 0 else Color("#2b393d")
+			draw_rect(Rect2(Vector2(x * 100.0, y * 100.0), Vector2(100.0, 100.0)), tile_color)
+	draw_rect(Rect2(430.0, 300.0, 520.0, 110.0), Color("#303d3f"))
 	for x in range(0, 2000, 40):
 		draw_line(Vector2(x, 0), Vector2(x, 1600), Color(0.75, 0.82, 0.8, 0.045), 1.0)
 	for y in range(0, 1600, 40):
