@@ -776,8 +776,10 @@ func _draw() -> void:
 			var group_status: Array[String] = []
 			for squad_index in selected_squads:
 				var selected_squad: Dictionary = squads[squad_index]
-				group_status.append(str(selected_squad.name) + " " + str(_living_count(selected_squad)) + "/" + str(selected_squad.units.size()) + " · cohésion " + str(_readiness(selected_squad)) + "%")
+				group_status.append(str(selected_squad.name) + " " + str(_living_count(selected_squad)) + "/" + str(selected_squad.units.size()) + " · cohésion " + str(_readiness(selected_squad)) + "% · " + _ammo_summary(selected_squad))
 			draw_string(font, Vector2(24, 121), "Groupe : " + "   |   ".join(group_status), HORIZONTAL_ALIGNMENT_LEFT, 720, 12, Color("#c7d7d0"))
+		else:
+			draw_string(font, Vector2(24, 121), _ammo_summary(current), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#c7d7d0"))
 		for squad_index in selected_squads:
 			var selected: Dictionary = squads[squad_index]
 			if not selected.has_order:
@@ -879,6 +881,23 @@ func _readiness(squad: Dictionary) -> int:
 	var survivor_ratio := float(_active_count(squad)) / float(maxi(1, squad.units.size()))
 	var morale_factor := 1.0 - _average_suppression(squad) * 0.5
 	return roundi(clampf(survivor_ratio * morale_factor * 100.0, 0.0, 100.0))
+
+
+func _ammo_summary(squad: Dictionary) -> String:
+	var shooters := 0
+	var reloading := 0
+	var low_ammo := 0
+	for unit in squad.units:
+		if not unit.alive or unit.max_ammo <= 0:
+			continue
+		shooters += 1
+		if unit.reload > 0.0:
+			reloading += 1
+		elif unit.ammo <= maxi(2, int(unit.max_ammo / 4)):
+			low_ammo += 1
+	if shooters == 0:
+		return "Munitions : aucun tireur équipé"
+	return "Munitions : " + str(reloading) + " en rechargement · " + str(low_ammo) + " faibles"
 
 
 func _command_label(command: String) -> String:
