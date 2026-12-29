@@ -86,6 +86,8 @@ func _start_scenario(scenario_index: int) -> void:
 	camera_zoom = 1.0
 	if not _load_scenario():
 		_load_default_scenario()
+	camera_offset = _world_to_projected(objective_position) - get_viewport_rect().size / (2.0 * camera_zoom)
+	_clamp_camera()
 	var first_player_squad := _player_squad_index(0)
 	selected_squads = [first_player_squad] if first_player_squad >= 0 else []
 	active_control_group = 1 if first_player_squad >= 0 else 0
