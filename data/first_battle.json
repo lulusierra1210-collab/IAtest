@@ -1,0 +1,44 @@
+{
+  "objective": {
+    "x": 650.0,
+    "y": 370.0
+  },
+  "cover": [
+    [290, 190, 130, 32],
+    [500, 370, 150, 34],
+    [760, 190, 120, 34],
+    [990, 400, 145, 32],
+    [590, 90, 34, 105],
+    [870, 500, 34, 105]
+  ],
+  "squads": [
+    {
+      "team": "player",
+      "name": "Clones — ligne",
+      "center": [180, 280],
+      "count": 10,
+      "role": "rifle"
+    },
+    {
+      "team": "player",
+      "name": "Clones — appui",
+      "center": [180, 455],
+      "count": 8,
+      "role": "heavy"
+    },
+    {
+      "team": "enemy",
+      "name": "Droids — ligne",
+      "center": [1090, 280],
+      "count": 10,
+      "role": "rifle"
+    },
+    {
+      "team": "enemy",
+      "name": "Droids — appui",
+      "center": [1090, 455],
+      "count": 8,
+      "role": "heavy"
+    }
+  ]
+}
