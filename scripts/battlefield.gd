@@ -156,7 +156,7 @@ func _process(delta: float) -> void:
 				_process_medic(si, ui, squad, unit, delta)
 				squad.units[ui] = unit
 				continue
-			var target := _nearest_enemy_unit(unit.pos, squad.team)
+			var target := _nearest_visible_enemy(unit.pos, squad.team)
 			var target_range := _weapon_range(unit.role)
 			var in_range := target.size() > 0 and unit.pos.distance_to(target.pos) <= target_range and _has_line_of_sight(unit.pos, target.pos)
 			var bounding_unit_advances := bounding_active and unit.fireteam == squad.bound_team
@@ -175,7 +175,8 @@ func _process(delta: float) -> void:
 			else:
 				var destination := _formation_point(squad, ui)
 				if unit.suppression > 0.48:
-					var threat_position := target.pos if not target.is_empty() else unit.pos + Vector2(100, 0)
+					var threat := _nearest_enemy_unit(unit.pos, squad.team)
+					var threat_position := threat.pos if not threat.is_empty() else unit.pos + Vector2(100, 0)
 					destination = _cover_position(unit.pos, destination, threat_position)
 				destination = _navigation_waypoint(unit.pos, destination)
 				var speed := 58.0 * (1.0 - unit.suppression * 0.55)
@@ -322,6 +323,22 @@ func _nearest_enemy_unit(from: Vector2, team: int) -> Dictionary:
 				continue
 			var distance: float = from.distance_to(unit.pos)
 			if distance < best_distance:
+				best_distance = distance
+				best = unit
+	return best
+
+
+func _nearest_visible_enemy(from: Vector2, team: int) -> Dictionary:
+	var best: Dictionary = {}
+	var best_distance := INF
+	for squad in squads:
+		if squad.team == team:
+			continue
+		for unit in squad.units:
+			if not unit.alive or unit.wounded:
+				continue
+			var distance: float = from.distance_to(unit.pos)
+			if distance < best_distance and _has_line_of_sight(from, unit.pos):
 				best_distance = distance
 				best = unit
 	return best
