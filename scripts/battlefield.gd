@@ -37,14 +37,18 @@ func _ready() -> void:
 
 func _add_squad(team: int, center: Vector2, label: String, count: int, role: String) -> void:
 	var soldiers: Array[Dictionary] = []
+	var clone_roles: Array[String] = ["leader", "medic", "long", "long", "long", "short", "short", "short", "heavy", "heavy"]
 	for i in range(count):
 		var row := i / 5
 		var col := i % 5
-		var magazine := 8 if role == "heavy" else 12
+		var soldier_role := "heavy" if role == "heavy" else "rifle"
+		if team == PLAYER and role == "rifle" and count == 10:
+			soldier_role = clone_roles[i]
+		var magazine := _magazine_size(soldier_role)
 		soldiers.append({
 			"pos": center + Vector2(col * 17.0 - 34.0, row * 22.0 - 11.0),
 			"hp": 100.0, "suppression": 0.0, "cooldown": randf_range(0.1, 0.8),
-			"ammo": magazine, "max_ammo": magazine, "reload": 0.0, "alive": true,
+			"role": soldier_role, "ammo": magazine, "max_ammo": magazine, "reload": 0.0, "alive": true,
 		})
 	squads.append({"team": team, "name": label, "units": soldiers, "order": center,
 		"has_order": false, "role": role})
@@ -83,21 +87,26 @@ func _process(delta: float) -> void:
 				continue
 			unit.suppression = maxf(0.0, unit.suppression - delta * 0.09)
 			unit.cooldown -= delta
-			if unit.reload > 0.0:
+			if unit.max_ammo > 0 and unit.reload > 0.0:
 				unit.reload = maxf(0.0, unit.reload - delta)
 				if unit.reload == 0.0:
 					unit.ammo = unit.max_ammo
-			elif unit.ammo <= 0:
-				unit.reload = 2.4 if squad.role == "heavy" else 2.0
+			elif unit.max_ammo > 0 and unit.ammo <= 0:
+				unit.reload = 2.4 if unit.role == "heavy" else 2.0
+			if unit.role == "medic":
+				_process_medic(si, ui, squad, unit, delta)
+				squad.units[ui] = unit
+				continue
 			var target := _nearest_enemy_unit(unit.pos, squad.team)
-			var target_range := 205.0 if squad.role == "heavy" else 170.0
+			var target_range := _weapon_range(unit.role)
 			var in_range := target.size() > 0 and unit.pos.distance_to(target.pos) <= target_range and _has_line_of_sight(unit.pos, target.pos)
 			if in_range:
 				if unit.reload <= 0.0 and unit.cooldown <= 0.0 and unit.ammo > 0:
-					unit.cooldown = 1.15 if squad.role == "heavy" else 1.55
+					unit.cooldown = 1.15 if unit.role == "heavy" else 1.55
 					unit.ammo -= 1
-					target.hp -= 18.0 if squad.role == "heavy" else 13.0
-					target.suppression = minf(1.0, target.suppression + 0.24)
+					var distance := unit.pos.distance_to(target.pos)
+					target.hp -= _weapon_damage(unit.role, distance)
+					target.suppression = minf(1.0, target.suppression + (0.28 if unit.role == "heavy" else 0.18))
 					if target.hp <= 0.0:
 						target.alive = false
 						_check_victory()
@@ -111,6 +120,70 @@ func _process(delta: float) -> void:
 			squad.units[ui] = unit
 		squads[si] = squad
 	queue_redraw()
+
+
+func _magazine_size(role: String) -> int:
+	if role == "medic":
+		return 0
+	return 8 if role == "heavy" else 12
+
+
+func _weapon_range(role: String) -> float:
+	match role:
+		"heavy":
+			return 205.0
+		"long":
+			return 195.0
+		"short":
+			return 130.0
+		"leader":
+			return 160.0
+		_:
+			return 170.0
+
+
+func _weapon_damage(role: String, distance: float) -> float:
+	match role:
+		"heavy":
+			return 18.0
+		"long":
+			return 15.0
+		"short":
+			return 16.0 if distance <= 75.0 else 8.0
+		"leader":
+			return 12.0
+		_:
+			return 13.0
+
+
+func _process_medic(squad_index: int, unit_index: int, squad: Dictionary, medic: Dictionary, delta: float) -> void:
+	var patient := _nearest_wounded_ally(squad_index, medic.pos)
+	var destination := _formation_point(squad, unit_index)
+	if not patient.is_empty() and medic.pos.distance_to(patient.pos) < 210.0:
+		var patient_distance: float = medic.pos.distance_to(patient.pos)
+		if patient_distance < 34.0:
+			patient.hp = minf(100.0, patient.hp + 16.0 * delta)
+			medic.suppression = maxf(0.0, medic.suppression - delta * 0.16)
+			return
+		destination = patient.pos
+	if medic.suppression > 0.4:
+		destination = _cover_position(medic.pos, destination)
+	destination = _navigation_waypoint(medic.pos, destination)
+	var speed := 58.0 * (1.0 - medic.suppression * 0.55)
+	medic.pos = medic.pos.move_toward(destination, speed * delta)
+
+
+func _nearest_wounded_ally(squad_index: int, from: Vector2) -> Dictionary:
+	var best: Dictionary = {}
+	var best_distance := INF
+	for unit in squads[squad_index].units:
+		if not unit.alive or unit.hp >= 99.0 or unit.role == "medic":
+			continue
+		var distance: float = from.distance_to(unit.pos)
+		if distance < best_distance:
+			best_distance = distance
+			best = unit
+	return best
 
 
 func _navigation_waypoint(from: Vector2, destination: Vector2) -> Vector2:
@@ -355,7 +428,12 @@ func _draw() -> void:
 			if selected_squads.has(i):
 				draw_arc(unit.pos, 10.0, 0, TAU, 28, Color(0.96, 0.9, 0.55, 0.78), 1.5)
 			draw_circle(unit.pos, 6.0, color.darkened(0.35))
-			draw_circle(unit.pos, 4.0, color)
+			var unit_color := color
+			if unit.role == "medic":
+				unit_color = Color("#98d7a2") if squad.team == PLAYER else Color("#c7a19a")
+			elif unit.role == "heavy":
+				unit_color = Color("#eed27b") if squad.team == PLAYER else Color("#e9a47b")
+			draw_circle(unit.pos, 4.0, unit_color)
 			if unit.suppression > 0.4:
 				draw_arc(unit.pos, 9.0, -PI, PI * unit.suppression, 20, Color("#f0cf69"), 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
