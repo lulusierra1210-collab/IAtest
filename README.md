@@ -8,7 +8,8 @@ Ouvre ce dossier dans Godot 4.8 ou plus récent, puis lance `scenes/battlefield.
 
 ## Commandes
 
-- `1` / `2` : sélectionner une escouade de la République
+- `1` / `2` : rappeler un groupe de contrôle
+- `Ctrl` + `1` / `2` : mémoriser la sélection actuelle
 - Clic gauche sur un soldat bleu : sélectionner son escouade
 - Glisser le clic gauche : sélectionner plusieurs escouades
 - `Maj` + clic gauche ou glisser : ajouter des escouades à la sélection actuelle
