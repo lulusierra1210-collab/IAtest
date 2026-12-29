@@ -21,6 +21,7 @@ const UNIT_PROFILES_PATH := "res://data/unit_profiles.json"
 var unit_profiles: Dictionary = UNIT_PROFILES.duplicate(true)
 var squads: Array[Dictionary] = []
 var cover: Array[Rect2] = []
+var cover_types: Array[String] = []
 var selected_squads: Array[int] = [0]
 var control_groups: Dictionary = {}
 var active_control_group := 0
@@ -111,6 +112,7 @@ func _load_default_scenario() -> void:
 		Rect2(760, 190, 120, 34), Rect2(990, 400, 145, 32),
 		Rect2(590, 90, 34, 105), Rect2(870, 500, 34, 105),
 	]
+	cover_types = ["bunker", "wall", "sandbag", "crate", "wall", "bunker"]
 	objective_position = Vector2(650.0, 370.0)
 	objective_capture_radius = 135.0
 	objective_hold_seconds = 20.0
@@ -135,6 +137,7 @@ func _load_scenario() -> bool:
 	if not (cover_data is Array) or not (squads_data is Array):
 		return false
 	cover.clear()
+	cover_types.clear()
 	squads.clear()
 	var objective_value: Variant = parsed.get("objective", {"x": 650.0, "y": 370.0})
 	var objective: Dictionary = objective_value if objective_value is Dictionary else {"x": 650.0, "y": 370.0}
@@ -153,11 +156,12 @@ func _load_scenario() -> bool:
 			var rect_size := Vector2(float(rect_data[2]), float(rect_data[3]))
 			if rect_size.x <= 0.0 or rect_size.y <= 0.0:
 				continue
-			rect_position.x = clampf(rect_position.x, 0.0, MAP_SIZE.x - 1.0)
-			rect_position.y = clampf(rect_position.y, 0.0, MAP_SIZE.y - 1.0)
-			rect_size.x = clampf(rect_size.x, 1.0, MAP_SIZE.x - rect_position.x)
-			rect_size.y = clampf(rect_size.y, 1.0, MAP_SIZE.y - rect_position.y)
+			rect_position.x = clampf(rect_position.x, 0.0, MAP_SIZE.x - 8.0)
+			rect_position.y = clampf(rect_position.y, 0.0, MAP_SIZE.y - 8.0)
+			rect_size.x = clampf(rect_size.x, 8.0, MAP_SIZE.x - rect_position.x)
+			rect_size.y = clampf(rect_size.y, 8.0, MAP_SIZE.y - rect_position.y)
 			cover.append(Rect2(rect_position, rect_size))
+			cover_types.append(str(rect_data[4]) if rect_data.size() >= 5 else "wall")
 	for squad_data in squads_data:
 		if not (squad_data is Dictionary):
 			continue
@@ -960,9 +964,22 @@ func _draw() -> void:
 		draw_line(Vector2(x, 0), Vector2(x, 1600), Color(0.75, 0.82, 0.8, 0.045), 1.0)
 	for y in range(0, 1600, 40):
 		draw_line(Vector2(0, y), Vector2(2000, y), Color(0.75, 0.82, 0.8, 0.045), 1.0)
-	for rect in cover:
-		draw_rect(rect, Color("#536254"))
-		draw_rect(Rect2(rect.position + Vector2(3, 3), rect.size - Vector2(6, 6)), Color("#68755f"), false, 2.0)
+	for cover_index in range(cover.size()):
+		var rect := cover[cover_index]
+		var cover_type := cover_types[cover_index] if cover_index < cover_types.size() else "wall"
+		var cover_color := Color("#536254")
+		match cover_type:
+			"bunker":
+				cover_color = Color("#45565a")
+			"crate":
+				cover_color = Color("#665642")
+			"sandbag":
+				cover_color = Color("#68705a")
+		draw_rect(rect, cover_color)
+		draw_rect(Rect2(rect.position + Vector2(3, 3), rect.size - Vector2(6, 6)), cover_color.lightened(0.18), false, 2.0)
+		if cover_type == "crate":
+			draw_line(rect.position + Vector2(4, 4), rect.end - Vector2(4, 4), Color("#9b815b"), 2.0)
+			draw_line(Vector2(rect.end.x - 4, rect.position.y + 4), Vector2(rect.position.x + 4, rect.end.y - 4), Color("#9b815b"), 2.0)
 	var objective_color := Color("#d9d4a0")
 	if objective_owner == PLAYER:
 		objective_color = CLONE_COLOR
