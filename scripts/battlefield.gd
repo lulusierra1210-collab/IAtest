@@ -126,6 +126,7 @@ func _add_squad(team: int, center: Vector2, label: String, count: int, role: Str
 		opening_order += Vector2(-36.0, -28.0) if role == "rifle" else Vector2(36.0, 28.0)
 	squads.append({"team": team, "name": label, "units": soldiers, "order": opening_order,
 		"home": center, "has_order": team == ENEMY, "role": role, "command": "attack_move",
+		"formation": "line",
 		"waypoints": [], "fire_mode": "free", "ai_state": "advance", "retreat_timer": 0.0,
 		"bound_team": 0, "bound_timer": 3.0, "bound_active": false})
 
@@ -363,10 +364,13 @@ func _segment_hits_rect(from: Vector2, destination: Vector2, rect: Rect2) -> boo
 func _formation_point(squad: Dictionary, index: int) -> Vector2:
 	if not squad.has_order:
 		return squad.units[index].pos
-	var row := index / 5
-	var col := index % 5
+	var columns := mini(squad.units.size(), 2) if squad.get("formation", "line") == "column" else mini(squad.units.size(), 5)
+	columns = maxi(1, columns)
+	var row := index / columns
+	var col := index % columns
+	var row_count := ceili(float(squad.units.size()) / float(columns))
 	var spread := 18.0 if squad.role == "heavy" else 20.0
-	return squad.order + Vector2(col * spread - 2.0 * spread, row * 25.0 - 12.5)
+	return squad.order + Vector2(col * spread - float(columns - 1) * spread * 0.5, row * 25.0 - float(row_count - 1) * 12.5)
 
 
 func _cover_position(from: Vector2, destination: Vector2, threat: Vector2) -> Vector2:
@@ -643,6 +647,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			for squad_index in selected_squads:
 				var next_mode := "hold_fire" if squads[squad_index].fire_mode == "free" else "free"
 				squads[squad_index].fire_mode = next_mode
+		elif event.keycode == KEY_C:
+			for squad_index in selected_squads:
+				var next_formation := "column" if squads[squad_index].get("formation", "line") == "line" else "line"
+				squads[squad_index].formation = next_formation
 		elif event.keycode == KEY_SPACE:
 			paused = not paused
 		elif event.keycode == KEY_V:
@@ -799,7 +807,8 @@ func _draw() -> void:
 		if current.bound_active:
 			command_text += "   ·   équipe mobile " + str(current.bound_team + 1)
 		var fire_text := "feu libre" if current.fire_mode == "free" else "tir suspendu"
-		draw_string(font, Vector2(24, 100), "Cohésion " + str(_readiness(current)) + "%   ·   " + command_text + "   ·   " + fire_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c7d7d0"))
+		var formation_text := "colonne" if current.get("formation", "line") == "column" else "ligne"
+		draw_string(font, Vector2(24, 100), "Cohésion " + str(_readiness(current)) + "%   ·   " + command_text + "   ·   " + fire_text + "   ·   " + formation_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c7d7d0"))
 		if selected_squads.size() > 1:
 			var group_status: Array[String] = []
 			for squad_index in selected_squads:
@@ -823,7 +832,7 @@ func _draw() -> void:
 				draw_arc(waypoint_point, 6.0, 0, TAU, 16, Color("#d9e3a0"), 1.0)
 				previous_point = waypoint_point
 	draw_rect(Rect2(0, 674, 1280, 46), Color(0.04, 0.06, 0.07, 0.9))
-	draw_string(font, Vector2(22, 702), "1 / 2 : escouade   Glisser : sélection   Clic droit : ordre   Maj + clic droit : waypoint   H : tenir   T : repli   G : feu   Espace : pause   V : vitesse   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#dce4df"))
+	draw_string(font, Vector2(22, 702), "1 / 2 : escouade   Glisser : sélection   Clic droit : ordre   Maj + clic droit : waypoint   C : formation   H : tenir   T : repli   G : feu   Espace : pause   V : vitesse   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 35), _objective_status(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 16, objective_color)
 	draw_string(font, Vector2(1000, 58), "PAUSE" if paused else "Vitesse " + str(int(simulation_speed)) + "x", HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
 	_draw_minimap()
