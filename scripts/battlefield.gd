@@ -16,7 +16,9 @@ const UNIT_PROFILES := {
 	"short": {"range": 130.0, "damage": 8.0, "close_damage": 16.0, "suppression": 0.18, "magazine": 12, "reload": 2.0, "cooldown": 1.35},
 	"heavy": {"range": 205.0, "damage": 18.0, "close_damage": 18.0, "suppression": 0.28, "magazine": 8, "reload": 2.4, "cooldown": 1.15},
 }
+const UNIT_PROFILES_PATH := "res://data/unit_profiles.json"
 
+var unit_profiles: Dictionary = UNIT_PROFILES.duplicate(true)
 var squads: Array[Dictionary] = []
 var cover: Array[Rect2] = []
 var selected_squads: Array[int] = [0]
@@ -41,6 +43,7 @@ var objective_hold_time := 0.0
 
 func _ready() -> void:
 	font = ThemeDB.fallback_font
+	_load_unit_profiles()
 	cover = [
 		Rect2(290, 190, 130, 32), Rect2(500, 370, 150, 34),
 		Rect2(760, 190, 120, 34), Rect2(990, 400, 145, 32),
@@ -203,7 +206,29 @@ func _weapon_damage(role: String, distance: float) -> float:
 
 
 func _profile(role: String) -> Dictionary:
-	return UNIT_PROFILES.get(role, UNIT_PROFILES["rifle"])
+	return unit_profiles.get(role, unit_profiles["rifle"])
+
+
+func _load_unit_profiles() -> void:
+	if not FileAccess.file_exists(UNIT_PROFILES_PATH):
+		return
+	var file := FileAccess.open(UNIT_PROFILES_PATH, FileAccess.READ)
+	if file == null:
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if not (parsed is Dictionary):
+		return
+	var loaded: Dictionary = parsed
+	for role in UNIT_PROFILES:
+		if not loaded.has(role) or not (loaded[role] is Dictionary):
+			loaded[role] = UNIT_PROFILES[role].duplicate(true)
+			continue
+		var profile: Dictionary = loaded[role]
+		for key in UNIT_PROFILES[role]:
+			if not profile.has(key):
+				profile[key] = UNIT_PROFILES[role][key]
+		loaded[role] = profile
+	unit_profiles = loaded
 
 
 func _process_medic(squad_index: int, unit_index: int, squad: Dictionary, medic: Dictionary, delta: float) -> void:
