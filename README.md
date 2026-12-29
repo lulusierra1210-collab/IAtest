@@ -18,6 +18,7 @@ Ouvre ce dossier dans Godot 4.3 ou plus récent, puis lance `scenes/battlefield.
 - `F` : recentrer la caméra sur le groupe d'escouades sélectionné
 - `H` : tenir la position; `T` : repli vers le point de départ
 - `G` : basculer entre feu libre et tir suspendu
+- `C` : basculer les escouades entre formation en ligne et en colonne
 - `Espace` : mettre la simulation en pause; `V` : vitesse normale ou double
 - Clic gauche sur la mini-carte : déplacer la caméra
 - `R` : recommencer la bataille
