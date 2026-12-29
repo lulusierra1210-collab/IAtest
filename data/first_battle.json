@@ -1,6 +1,7 @@
 {
   "title": "Relais de Kestrel",
   "objective": {
+    "name": "Relais",
     "x": 650.0,
     "y": 370.0,
     "capture_radius": 135.0,
