@@ -46,6 +46,7 @@ var objective_position := Vector2(650.0, 370.0)
 var objective_capture_radius := 135.0
 var objective_hold_seconds := 20.0
 var scenario_title := "Relais de Kestrel"
+var objective_name := "Relais"
 
 
 func _ready() -> void:
@@ -100,6 +101,7 @@ func _load_default_scenario() -> void:
 	objective_position = Vector2(650.0, 370.0)
 	objective_capture_radius = 135.0
 	objective_hold_seconds = 20.0
+	objective_name = "Relais"
 	_add_squad(PLAYER, Vector2(180, 280), "Clones — ligne", 10, "rifle")
 	_add_squad(PLAYER, Vector2(180, 455), "Clones — appui", 8, "heavy", ["leader", "heavy", "heavy", "heavy", "heavy", "heavy", "heavy", "heavy"])
 	_add_squad(ENEMY, Vector2(1090, 280), "Droids — ligne", 10, "rifle")
@@ -126,6 +128,9 @@ func _load_scenario() -> bool:
 	scenario_title = str(parsed.get("title", "Mission tactique")).strip_edges()
 	if scenario_title.is_empty():
 		scenario_title = "Mission tactique"
+	objective_name = str(objective.get("name", "Point de contrôle")).strip_edges()
+	if objective_name.is_empty():
+		objective_name = "Point de contrôle"
 	objective_position = _clamp_world_position(Vector2(float(objective.get("x", 650.0)), float(objective.get("y", 370.0))))
 	objective_capture_radius = clampf(float(objective.get("capture_radius", 135.0)), 40.0, 400.0)
 	objective_hold_seconds = clampf(float(objective.get("hold_seconds", 20.0)), 1.0, 600.0)
@@ -671,14 +676,14 @@ func _update_tracers(delta: float) -> void:
 
 func _objective_status() -> String:
 	if objective_contested:
-		return "Poste contesté"
+		return objective_name + " contesté"
 	if objective_owner >= 0:
 		var owner_name := "République" if objective_owner == PLAYER else "Droïdes"
-		return owner_name + " : " + str(int(objective_hold_time)) + "/" + str(int(objective_hold_seconds)) + " s"
+		return objective_name + " · " + owner_name + " : " + str(int(objective_hold_time)) + "/" + str(int(objective_hold_seconds)) + " s"
 	if objective_capturing_team >= 0:
 		var team_name := "République" if objective_capturing_team == PLAYER else "Droïdes"
-		return "Poste : " + team_name + " " + str(roundi(objective_progress * 100.0)) + "%"
-	return "Poste de contrôle : neutre"
+		return objective_name + " : " + team_name + " " + str(roundi(objective_progress * 100.0)) + "%"
+	return objective_name + " : neutre"
 
 
 func _battle_time_text() -> String:
