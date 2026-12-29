@@ -50,7 +50,7 @@ func _add_squad(team: int, center: Vector2, label: String, count: int, role: Str
 			"hp": 100.0, "suppression": 0.0, "cooldown": randf_range(0.1, 0.8),
 			"role": soldier_role, "ammo": magazine, "max_ammo": magazine, "reload": 0.0, "alive": true,
 		})
-	var opening_order := center + Vector2(-320.0, 0.0) if team == ENEMY else center
+	var opening_order := center + Vector2(-520.0, 0.0) if team == ENEMY else center
 	squads.append({"team": team, "name": label, "units": soldiers, "order": opening_order,
 		"home": center, "has_order": team == ENEMY, "role": role, "command": "attack_move",
 		"ai_state": "advance", "retreat_timer": 0.0})
