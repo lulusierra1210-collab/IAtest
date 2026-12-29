@@ -1,6 +1,6 @@
 extends Node2D
 
-const MAP_SIZE := Vector2(1600.0, 900.0)
+const MAP_SIZE := Vector2(2000.0, 1600.0)
 const PLAYER := 0
 const ENEMY := 1
 const CLONE_COLOR := Color("#78c9db")
@@ -387,7 +387,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			selected_squads = [1]
 		elif event.keycode == KEY_F and not selected_squads.is_empty():
 			var focus_center := _squad_center(squads[selected_squads[0]])
-			camera_offset = focus_center - get_viewport_rect().size / (2.0 * camera_zoom)
+			camera_offset = _world_to_projected(focus_center) - get_viewport_rect().size / (2.0 * camera_zoom)
 			_clamp_camera()
 		elif event.keycode == KEY_H:
 			for squad_index in selected_squads:
@@ -405,11 +405,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _screen_to_world(point: Vector2) -> Vector2:
-	return point / camera_zoom + camera_offset
+	var projected := point / camera_zoom + camera_offset
+	var x := projected.x - MAP_SIZE.y * 0.5
+	var y := projected.y
+	return Vector2(x + 2.0 * y, 2.0 * y - x)
 
 
 func _zoom_at(point: Vector2, factor: float) -> void:
-	var anchor := _screen_to_world(point)
+	var anchor := _world_to_projected(_screen_to_world(point))
 	camera_zoom = clampf(camera_zoom * factor, 0.65, 1.7)
 	camera_offset = anchor - point / camera_zoom
 	_clamp_camera()
@@ -417,7 +420,8 @@ func _zoom_at(point: Vector2, factor: float) -> void:
 
 func _clamp_camera() -> void:
 	var viewport_size := get_viewport_rect().size
-	var maximum := MAP_SIZE - viewport_size / camera_zoom
+	var map_bounds := Vector2((MAP_SIZE.x + MAP_SIZE.y) * 0.5, (MAP_SIZE.x + MAP_SIZE.y) * 0.25)
+	var maximum := map_bounds - viewport_size / camera_zoom
 	camera_offset.x = clampf(camera_offset.x, minf(0.0, maximum.x), maxf(0.0, maximum.x))
 	camera_offset.y = clampf(camera_offset.y, minf(0.0, maximum.y), maxf(0.0, maximum.y))
 
@@ -442,27 +446,25 @@ func _select_at(point: Vector2) -> void:
 
 
 func _select_rectangle(screen_a: Vector2, screen_b: Vector2) -> void:
-	var a := _screen_to_world(screen_a)
-	var b := _screen_to_world(screen_b)
-	var selection := Rect2(a, b - a).abs()
+	var selection := Rect2(screen_a, screen_b - screen_a).abs()
 	var found: Array[int] = []
 	for i in range(squads.size()):
 		if squads[i].team != PLAYER:
 			continue
 		for unit in squads[i].units:
-			if unit.alive and selection.has_point(unit.pos):
+			if unit.alive and selection.has_point(_world_to_screen(unit.pos)):
 				found.append(i)
 				break
 	selected_squads = found
 
 
 func _draw() -> void:
-	draw_set_transform(-camera_offset * camera_zoom, 0.0, Vector2(camera_zoom, camera_zoom))
+	draw_set_transform_matrix(_world_transform())
 	draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), Color("#27343a"))
-	for x in range(0, 1600, 40):
-		draw_line(Vector2(x, 0), Vector2(x, 900), Color(0.75, 0.82, 0.8, 0.045), 1.0)
-	for y in range(0, 900, 40):
-		draw_line(Vector2(0, y), Vector2(1600, y), Color(0.75, 0.82, 0.8, 0.045), 1.0)
+	for x in range(0, 2000, 40):
+		draw_line(Vector2(x, 0), Vector2(x, 1600), Color(0.75, 0.82, 0.8, 0.045), 1.0)
+	for y in range(0, 1600, 40):
+		draw_line(Vector2(0, y), Vector2(2000, y), Color(0.75, 0.82, 0.8, 0.045), 1.0)
 	for rect in cover:
 		draw_rect(rect, Color("#536254"))
 		draw_rect(Rect2(rect.position + Vector2(3, 3), rect.size - Vector2(6, 6)), Color("#68755f"), false, 2.0)
@@ -515,7 +517,16 @@ func _draw() -> void:
 
 
 func _world_to_screen(point: Vector2) -> Vector2:
-	return (point - camera_offset) * camera_zoom
+	return (_world_to_projected(point) - camera_offset) * camera_zoom
+
+
+func _world_to_projected(point: Vector2) -> Vector2:
+	return Vector2((point.x - point.y) * 0.5 + MAP_SIZE.y * 0.5, (point.x + point.y) * 0.25)
+
+
+func _world_transform() -> Transform2D:
+	var origin := (Vector2(MAP_SIZE.y * 0.5, 0.0) - camera_offset) * camera_zoom
+	return Transform2D(Vector2(0.5, 0.25) * camera_zoom, Vector2(-0.5, 0.25) * camera_zoom, origin)
 
 
 func _role_summary(squad: Dictionary) -> String:
