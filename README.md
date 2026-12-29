@@ -27,6 +27,7 @@ Ouvre ce dossier dans Godot 4.8 ou plus récent, puis lance `scenes/battlefield.
 - `Espace` : mettre la simulation en pause; `V` : vitesse normale ou double
 - Clic gauche sur la mini-carte : déplacer la caméra
 - `R` : recommencer la bataille
+- `N` : lancer la mission suivante après le résultat
 
 ## État du prototype
 
