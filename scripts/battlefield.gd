@@ -990,9 +990,16 @@ func _draw() -> void:
 				unit_color = Color("#98d7a2") if squad.team == PLAYER else Color("#c7a19a")
 			elif unit.role == "heavy":
 				unit_color = Color("#eed27b") if squad.team == PLAYER else Color("#e9a47b")
-			draw_circle(unit.pos, 4.0, unit_color)
+			if unit.role == "heavy":
+				draw_rect(Rect2(unit.pos - Vector2(3.5, 3.5), Vector2(7.0, 7.0)), unit_color)
+			else:
+				draw_circle(unit.pos, 4.0, unit_color)
+			if unit.role == "medic":
+				draw_line(unit.pos + Vector2(-2.2, 0.0), unit.pos + Vector2(2.2, 0.0), Color.WHITE, 1.4)
+				draw_line(unit.pos + Vector2(0.0, -2.2), unit.pos + Vector2(0.0, 2.2), Color.WHITE, 1.4)
 			var facing: Vector2 = unit.get("facing", Vector2.RIGHT)
-			draw_line(unit.pos, unit.pos + facing * 10.0, Color("#d7e1df", 0.78), 1.4)
+			var facing_length := 14.0 if unit.role == "long" else 10.0
+			draw_line(unit.pos, unit.pos + facing * facing_length, Color("#d7e1df", 0.78), 1.4)
 			if unit.role == "leader":
 				var commander_orange := Color("#f28a3b") if squad.team == PLAYER else Color("#c96d3d")
 				draw_line(unit.pos + Vector2(0.0, -3.0), unit.pos + Vector2(0.0, 3.0), commander_orange, 1.6)
