@@ -967,14 +967,7 @@ func _draw() -> void:
 	for cover_index in range(cover.size()):
 		var rect := cover[cover_index]
 		var cover_type := cover_types[cover_index] if cover_index < cover_types.size() else "wall"
-		var cover_color := Color("#536254")
-		match cover_type:
-			"bunker":
-				cover_color = Color("#45565a")
-			"crate":
-				cover_color = Color("#665642")
-			"sandbag":
-				cover_color = Color("#68705a")
+		var cover_color := _cover_color(cover_type)
 		draw_rect(rect, cover_color)
 		draw_rect(Rect2(rect.position + Vector2(3, 3), rect.size - Vector2(6, 6)), cover_color.lightened(0.18), false, 2.0)
 		if cover_type == "crate":
@@ -1148,9 +1141,11 @@ func _draw_minimap() -> void:
 	for point in corners:
 		polygon.append(_projected_to_minimap(point))
 	draw_colored_polygon(polygon, Color("#39464a"))
-	for rect in cover:
+	for cover_index in range(cover.size()):
+		var rect := cover[cover_index]
 		var center := _projected_to_minimap(_world_to_projected(rect.get_center()))
-		draw_rect(Rect2(center - Vector2(2, 2), Vector2(4, 4)), Color("#87917b"))
+		var cover_type := cover_types[cover_index] if cover_index < cover_types.size() else "wall"
+		draw_rect(Rect2(center - Vector2(2, 2), Vector2(4, 4)), _cover_color(cover_type).lightened(0.25))
 	for squad_index in range(squads.size()):
 		var squad: Dictionary = squads[squad_index]
 		if _living_count(squad) == 0:
@@ -1177,6 +1172,18 @@ func _draw_minimap() -> void:
 
 func _projected_to_minimap(projected: Vector2) -> Vector2:
 	return MINIMAP_RECT.position + Vector2(projected.x / MAP_BOUNDS.x * MINIMAP_RECT.size.x, projected.y / MAP_BOUNDS.y * MINIMAP_RECT.size.y)
+
+
+func _cover_color(cover_type: String) -> Color:
+	match cover_type:
+		"bunker":
+			return Color("#45565a")
+		"crate":
+			return Color("#665642")
+		"sandbag":
+			return Color("#68705a")
+		_:
+			return Color("#536254")
 
 
 func _minimap_to_projected(point: Vector2) -> Vector2:
