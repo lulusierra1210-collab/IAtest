@@ -36,6 +36,7 @@ var is_panning := false
 var elapsed := 0.0
 var battle_over := false
 var paused := false
+var help_open := false
 var simulation_speed := 1.0
 var result_text := ""
 var font: Font
@@ -846,9 +847,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				var next_formation := "column" if squads[squad_index].get("formation", "line") == "line" else "line"
 				squads[squad_index].formation = next_formation
 		elif event.keycode == KEY_ESCAPE:
-			selected_squads.clear()
-			active_control_group = 0
-			is_selecting = false
+			if help_open:
+				help_open = false
+			else:
+				selected_squads.clear()
+				active_control_group = 0
+				is_selecting = false
+		elif event.keycode == KEY_F1:
+			help_open = not help_open
 		elif event.keycode == KEY_SPACE:
 			paused = not paused
 		elif event.keycode == KEY_V:
@@ -1109,6 +1115,22 @@ func _draw() -> void:
 	if is_selecting and drag_origin.distance_to(drag_current) > 4.0:
 		draw_rect(Rect2(drag_origin, drag_current - drag_origin).abs(), Color(0.6, 0.85, 0.8, 0.12), true)
 		draw_rect(Rect2(drag_origin, drag_current - drag_origin).abs(), Color("#9ad7d0"), false, 1.0)
+	if help_open:
+		draw_rect(Rect2(290, 135, 700, 450), Color("#11191d", 0.96))
+		draw_rect(Rect2(290, 135, 700, 450), Color("#9ad7d0"), false, 1.5)
+		draw_string(font, Vector2(330, 180), "COMMANDES TACTIQUES", HORIZONTAL_ALIGNMENT_LEFT, 620, 24, Color.WHITE)
+		var help_lines := [
+			"Clic gauche / glisser : sélectionner; Maj ajoute; Ctrl bascule la sélection",
+			"1–4 : rappeler un groupe; Ctrl + 1–4 : mémoriser la sélection",
+			"Clic droit sur le terrain : avancer et engager; sur un ennemi : concentrer le feu",
+			"Maj + clic droit : ajouter un waypoint à l’ordre",
+			"C : ligne / colonne; H : tenir; T : repli; G : feu libre / suspendu; L : recharger",
+			"WASD / flèches : caméra; clic milieu : glisser; molette : zoom; F : recentrer",
+			"Espace : pause; V : vitesse normale / double; R : rejouer",
+		]
+		for i in range(help_lines.size()):
+			draw_string(font, Vector2(330, 230 + i * 38), help_lines[i], HORIZONTAL_ALIGNMENT_LEFT, 620, 15, Color("#dce4df"))
+		draw_string(font, Vector2(330, 545), "F1 ou Échap pour fermer", HORIZONTAL_ALIGNMENT_LEFT, 620, 13, Color("#9ad7d0"))
 	if paused and not battle_over:
 		draw_rect(Rect2(0, 0, 1280, 720), Color(0.02, 0.03, 0.04, 0.28))
 		draw_string(font, Vector2(0, 350), "PAUSE", HORIZONTAL_ALIGNMENT_CENTER, 1280, 30, Color.WHITE)
