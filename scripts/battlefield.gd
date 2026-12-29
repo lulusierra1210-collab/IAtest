@@ -62,7 +62,8 @@ func _add_squad(team: int, center: Vector2, label: String, count: int, role: Str
 		opening_order += Vector2(-36.0, -28.0) if role == "rifle" else Vector2(36.0, 28.0)
 	squads.append({"team": team, "name": label, "units": soldiers, "order": opening_order,
 		"home": center, "has_order": team == ENEMY, "role": role, "command": "attack_move",
-		"ai_state": "advance", "retreat_timer": 0.0, "bound_team": 0, "bound_timer": 3.0, "bound_active": false})
+		"fire_mode": "free", "ai_state": "advance", "retreat_timer": 0.0,
+		"bound_team": 0, "bound_timer": 3.0, "bound_active": false})
 
 
 func _process(delta: float) -> void:
@@ -140,7 +141,7 @@ func _process(delta: float) -> void:
 			var target_range := _weapon_range(unit.role)
 			var in_range := target.size() > 0 and unit.pos.distance_to(target.pos) <= target_range and _has_line_of_sight(unit.pos, target.pos)
 			var bounding_unit_advances := bounding_active and unit.fireteam == squad.bound_team
-			if in_range and squad.command != "retreat" and not bounding_unit_advances:
+			if in_range and squad.command != "retreat" and squad.fire_mode == "free" and not bounding_unit_advances:
 				if unit.reload <= 0.0 and unit.cooldown <= 0.0 and unit.ammo > 0:
 					unit.cooldown = 1.15 if unit.role == "heavy" else 1.55
 					unit.ammo -= 1
@@ -474,6 +475,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				squads[squad_index].order = squads[squad_index].home
 				squads[squad_index].has_order = true
 				squads[squad_index].command = "retreat"
+		elif event.keycode == KEY_G:
+			for squad_index in selected_squads:
+				var next_mode := "hold_fire" if squads[squad_index].fire_mode == "free" else "free"
+				squads[squad_index].fire_mode = next_mode
 		elif event.keycode == KEY_R:
 			get_tree().reload_current_scene()
 	queue_redraw()
@@ -592,7 +597,8 @@ func _draw() -> void:
 		var command_text := _command_label(current.command)
 		if current.bound_active:
 			command_text += "   ·   équipe mobile " + str(current.bound_team + 1)
-		draw_string(font, Vector2(24, 100), "Cohésion " + str(_readiness(current)) + "%   ·   Ordre : " + command_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c7d7d0"))
+		var fire_text := "feu libre" if current.fire_mode == "free" else "tir suspendu"
+		draw_string(font, Vector2(24, 100), "Cohésion " + str(_readiness(current)) + "%   ·   " + command_text + "   ·   " + fire_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c7d7d0"))
 		for squad_index in selected_squads:
 			var selected: Dictionary = squads[squad_index]
 			if selected.has_order:
@@ -601,7 +607,7 @@ func _draw() -> void:
 				draw_line(squad_center, order_point, Color(0.7, 0.85, 0.6, 0.35), 1.0)
 				draw_arc(order_point, 9.0, 0, TAU, 20, Color("#d9e3a0"), 1.5)
 	draw_rect(Rect2(0, 674, 1280, 46), Color(0.04, 0.06, 0.07, 0.9))
-	draw_string(font, Vector2(22, 702), "1 / 2 : escouade   Glisser : sélection   Clic droit : attaque/déplacement   H : tenir   T : repli   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#dce4df"))
+	draw_string(font, Vector2(22, 702), "1 / 2 : escouade   Glisser : sélection   Clic droit : ordre   H : tenir   T : repli   G : feu libre/suspendu   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 35), _objective_status(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 16, objective_color)
 	_draw_minimap()
 	if is_selecting and drag_origin.distance_to(drag_current) > 4.0:
