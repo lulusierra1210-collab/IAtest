@@ -29,6 +29,8 @@ var is_selecting := false
 var is_panning := false
 var elapsed := 0.0
 var battle_over := false
+var paused := false
+var simulation_speed := 1.0
 var result_text := ""
 var font: Font
 var objective_owner := -1
@@ -88,9 +90,10 @@ func _process(delta: float) -> void:
 	if camera_direction != Vector2.ZERO:
 		camera_offset += camera_direction.normalized() * 420.0 * delta / camera_zoom
 		_clamp_camera()
-	if battle_over:
+	if battle_over or paused:
 		queue_redraw()
 		return
+	delta *= simulation_speed
 	elapsed += delta
 	_update_tracers(delta)
 	_update_objective(delta)
@@ -543,6 +546,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			for squad_index in selected_squads:
 				var next_mode := "hold_fire" if squads[squad_index].fire_mode == "free" else "free"
 				squads[squad_index].fire_mode = next_mode
+		elif event.keycode == KEY_SPACE:
+			paused = not paused
+		elif event.keycode == KEY_V:
+			simulation_speed = 2.0 if simulation_speed == 1.0 else 1.0
 		elif event.keycode == KEY_R:
 			get_tree().reload_current_scene()
 	queue_redraw()
@@ -694,8 +701,9 @@ func _draw() -> void:
 				draw_arc(waypoint_point, 6.0, 0, TAU, 16, Color("#d9e3a0"), 1.0)
 				previous_point = waypoint_point
 	draw_rect(Rect2(0, 674, 1280, 46), Color(0.04, 0.06, 0.07, 0.9))
-	draw_string(font, Vector2(22, 702), "1 / 2 : escouade   Glisser : sélection   Clic droit : ordre   Maj + clic droit : waypoint   H : tenir   T : repli   G : feu   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#dce4df"))
+	draw_string(font, Vector2(22, 702), "1 / 2 : escouade   Glisser : sélection   Clic droit : ordre   Maj + clic droit : waypoint   H : tenir   T : repli   G : feu   Espace : pause   V : vitesse   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 35), _objective_status(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 16, objective_color)
+	draw_string(font, Vector2(1000, 58), "PAUSE" if paused else "Vitesse " + str(int(simulation_speed)) + "x", HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
 	_draw_minimap()
 	if is_selecting and drag_origin.distance_to(drag_current) > 4.0:
 		draw_rect(Rect2(drag_origin, drag_current - drag_origin).abs(), Color(0.6, 0.85, 0.8, 0.12), true)
