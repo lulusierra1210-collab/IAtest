@@ -810,6 +810,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			for squad_index in selected_squads:
 				var next_formation := "column" if squads[squad_index].get("formation", "line") == "line" else "line"
 				squads[squad_index].formation = next_formation
+		elif event.keycode == KEY_ESCAPE:
+			selected_squads.clear()
+			active_control_group = 0
+			is_selecting = false
 		elif event.keycode == KEY_SPACE:
 			paused = not paused
 		elif event.keycode == KEY_V:
