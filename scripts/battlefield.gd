@@ -8,6 +8,14 @@ const PLAYER := 0
 const ENEMY := 1
 const CLONE_COLOR := Color("#78c9db")
 const DROID_COLOR := Color("#d58361")
+const UNIT_PROFILES := {
+	"medic": {"range": 0.0, "damage": 0.0, "close_damage": 0.0, "suppression": 0.0, "magazine": 0, "reload": 0.0, "cooldown": 0.0},
+	"leader": {"range": 160.0, "damage": 12.0, "close_damage": 12.0, "suppression": 0.18, "magazine": 12, "reload": 2.0, "cooldown": 1.55},
+	"rifle": {"range": 170.0, "damage": 13.0, "close_damage": 13.0, "suppression": 0.18, "magazine": 12, "reload": 2.0, "cooldown": 1.55},
+	"long": {"range": 195.0, "damage": 15.0, "close_damage": 15.0, "suppression": 0.18, "magazine": 12, "reload": 2.0, "cooldown": 1.65},
+	"short": {"range": 130.0, "damage": 8.0, "close_damage": 16.0, "suppression": 0.18, "magazine": 12, "reload": 2.0, "cooldown": 1.35},
+	"heavy": {"range": 205.0, "damage": 18.0, "close_damage": 18.0, "suppression": 0.28, "magazine": 8, "reload": 2.4, "cooldown": 1.15},
+}
 
 var squads: Array[Dictionary] = []
 var cover: Array[Rect2] = []
@@ -143,7 +151,7 @@ func _process(delta: float) -> void:
 				if unit.reload == 0.0:
 					unit.ammo = unit.max_ammo
 			elif unit.max_ammo > 0 and unit.ammo <= 0:
-				unit.reload = 2.4 if unit.role == "heavy" else 2.0
+				unit.reload = _profile(unit.role).reload
 			if unit.role == "medic":
 				_process_medic(si, ui, squad, unit, delta)
 				squad.units[ui] = unit
@@ -154,11 +162,11 @@ func _process(delta: float) -> void:
 			var bounding_unit_advances := bounding_active and unit.fireteam == squad.bound_team
 			if in_range and squad.command != "retreat" and squad.fire_mode == "free" and not bounding_unit_advances:
 				if unit.reload <= 0.0 and unit.cooldown <= 0.0 and unit.ammo > 0:
-					unit.cooldown = 1.15 if unit.role == "heavy" else 1.55
+					unit.cooldown = _profile(unit.role).cooldown
 					unit.ammo -= 1
 					var distance := unit.pos.distance_to(target.pos)
 					target.hp -= _weapon_damage(unit.role, distance)
-					target.suppression = minf(1.0, target.suppression + (0.28 if unit.role == "heavy" else 0.18))
+						target.suppression = minf(1.0, target.suppression + _profile(unit.role).suppression)
 					tracers.append({"from": unit.pos, "to": target.pos, "color": CLONE_COLOR if squad.team == PLAYER else DROID_COLOR, "ttl": 0.12})
 					if target.hp <= 0.0:
 						target.hp = 1.0
@@ -177,37 +185,20 @@ func _process(delta: float) -> void:
 
 
 func _magazine_size(role: String) -> int:
-	if role == "medic":
-		return 0
-	return 8 if role == "heavy" else 12
+	return _profile(role).magazine
 
 
 func _weapon_range(role: String) -> float:
-	match role:
-		"heavy":
-			return 205.0
-		"long":
-			return 195.0
-		"short":
-			return 130.0
-		"leader":
-			return 160.0
-		_:
-			return 170.0
+	return _profile(role).range
 
 
 func _weapon_damage(role: String, distance: float) -> float:
-	match role:
-		"heavy":
-			return 18.0
-		"long":
-			return 15.0
-		"short":
-			return 16.0 if distance <= 75.0 else 8.0
-		"leader":
-			return 12.0
-		_:
-			return 13.0
+	var profile: Dictionary = _profile(role)
+	return profile.close_damage if role == "short" and distance <= 75.0 else profile.damage
+
+
+func _profile(role: String) -> Dictionary:
+	return UNIT_PROFILES.get(role, UNIT_PROFILES["rifle"])
 
 
 func _process_medic(squad_index: int, unit_index: int, squad: Dictionary, medic: Dictionary, delta: float) -> void:
