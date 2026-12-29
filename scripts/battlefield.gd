@@ -220,6 +220,9 @@ func _add_squad(team: int, center: Vector2, label: String, count: int, role: Str
 
 
 func _process(delta: float) -> void:
+	if help_open:
+		queue_redraw()
+		return
 	var camera_direction := Vector2.ZERO
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 		camera_direction.x -= 1.0
@@ -232,7 +235,7 @@ func _process(delta: float) -> void:
 	if camera_direction != Vector2.ZERO:
 		camera_offset += camera_direction.normalized() * 420.0 * delta / camera_zoom
 		_clamp_camera()
-	if battle_over or paused or help_open:
+	if battle_over or paused:
 		queue_redraw()
 		return
 	delta *= simulation_speed
