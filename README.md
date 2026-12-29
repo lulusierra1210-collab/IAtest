@@ -15,7 +15,7 @@ Ouvre ce dossier dans Godot 4.3 ou plus récent, puis lance `scenes/battlefield.
 - Clic droit : donner un ordre de déplacement; les soldats tirent automatiquement sur les ennemis à portée
 - `Maj` + clic droit : ajouter un waypoint à l'ordre de déplacement
 - Molette : zoomer; clic du milieu ou `WASD` / flèches : déplacer la caméra
-- `F` : recentrer la caméra sur l'escouade sélectionnée
+- `F` : recentrer la caméra sur le groupe d'escouades sélectionné
 - `H` : tenir la position; `T` : repli vers le point de départ
 - `G` : basculer entre feu libre et tir suspendu
 - `Espace` : mettre la simulation en pause; `V` : vitesse normale ou double
