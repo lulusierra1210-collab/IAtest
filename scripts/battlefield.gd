@@ -1051,6 +1051,10 @@ func _draw() -> void:
 	if is_selecting and drag_origin.distance_to(drag_current) > 4.0:
 		draw_rect(Rect2(drag_origin, drag_current - drag_origin).abs(), Color(0.6, 0.85, 0.8, 0.12), true)
 		draw_rect(Rect2(drag_origin, drag_current - drag_origin).abs(), Color("#9ad7d0"), false, 1.0)
+	if paused and not battle_over:
+		draw_rect(Rect2(0, 0, 1280, 720), Color(0.02, 0.03, 0.04, 0.28))
+		draw_string(font, Vector2(0, 350), "PAUSE", HORIZONTAL_ALIGNMENT_CENTER, 1280, 30, Color.WHITE)
+		draw_string(font, Vector2(0, 380), "Appuie sur Espace pour reprendre", HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
 	if battle_over:
 		draw_rect(Rect2(0, 0, 1280, 720), Color(0.02, 0.03, 0.04, 0.55))
 		draw_string(font, Vector2(0, 355), result_text, HORIZONTAL_ALIGNMENT_CENTER, 1280, 30, Color.WHITE)
