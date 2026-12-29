@@ -324,8 +324,23 @@ func _load_unit_profiles() -> void:
 			continue
 		var profile: Dictionary = loaded[role]
 		for key in UNIT_PROFILES[role]:
-			if not profile.has(key):
-				profile[key] = UNIT_PROFILES[role][key]
+			var value: Variant = profile.get(key, UNIT_PROFILES[role][key])
+			if typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT:
+				value = UNIT_PROFILES[role][key]
+			var numeric_value := float(value)
+			match key:
+				"range":
+					profile[key] = clampf(numeric_value, 0.0, 400.0)
+				"damage", "close_damage":
+					profile[key] = clampf(numeric_value, 0.0, 100.0)
+				"suppression":
+					profile[key] = clampf(numeric_value, 0.0, 1.0)
+				"magazine":
+					profile[key] = clampi(roundi(numeric_value), 0, 100)
+				"reload":
+					profile[key] = clampf(numeric_value, 0.0, 30.0)
+				"cooldown":
+					profile[key] = clampf(numeric_value, 0.05, 30.0)
 		loaded[role] = profile
 	unit_profiles = loaded
 
