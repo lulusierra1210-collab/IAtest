@@ -51,6 +51,7 @@ var objective_hold_seconds := 20.0
 var scenario_title := "Relais de Kestrel"
 var objective_name := "Relais"
 var current_scenario_index := 0
+var enemy_damage_multiplier := 1.0
 
 
 func _ready() -> void:
@@ -80,6 +81,7 @@ func _start_scenario(scenario_index: int) -> void:
 	help_open = false
 	simulation_speed = 1.0
 	result_text = ""
+	enemy_damage_multiplier = 1.0
 	camera_offset = Vector2.ZERO
 	camera_zoom = 1.0
 	if not _load_scenario():
@@ -135,6 +137,7 @@ func _reload_selected_squads() -> void:
 
 func _load_default_scenario() -> void:
 	squads.clear()
+	enemy_damage_multiplier = 1.0
 	scenario_title = "Relais de Kestrel"
 	cover = [
 		Rect2(290, 190, 130, 32), Rect2(500, 370, 150, 34),
@@ -174,6 +177,7 @@ func _load_scenario() -> bool:
 	scenario_title = str(parsed.get("title", "Mission tactique")).strip_edges().substr(0, 40)
 	if scenario_title.is_empty():
 		scenario_title = "Mission tactique"
+	enemy_damage_multiplier = clampf(float(parsed.get("enemy_damage_multiplier", 1.0)), 0.5, 2.0)
 	objective_name = str(objective.get("name", "Point de contrôle")).strip_edges().substr(0, 24)
 	if objective_name.is_empty():
 		objective_name = "Point de contrôle"
@@ -357,8 +361,9 @@ func _process(delta: float) -> void:
 					unit.cooldown = _profile(unit.role).cooldown
 					unit.ammo -= 1
 					var distance := unit.pos.distance_to(target.pos)
-					target.hp -= _weapon_damage(unit.role, distance)
-					target.suppression = minf(1.0, target.suppression + _profile(unit.role).suppression)
+				var damage_multiplier := enemy_damage_multiplier if squad.team == ENEMY else 1.0
+				target.hp -= _weapon_damage(unit.role, distance) * damage_multiplier
+				target.suppression = minf(1.0, target.suppression + _profile(unit.role).suppression * damage_multiplier)
 					tracers.append({"from": unit.pos, "to": target.pos, "color": CLONE_COLOR if squad.team == PLAYER else DROID_COLOR, "ttl": 0.12})
 					if target.hp <= 0.0:
 						target.hp = 1.0
@@ -1097,7 +1102,7 @@ func _draw() -> void:
 	for tracer in tracers:
 		draw_line(tracer.from, tracer.to, Color(tracer.color, clampf(tracer.ttl / 0.12, 0.0, 1.0)), 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	draw_string(font, Vector2(440, 23), "Mission " + str(current_scenario_index + 1) + "/" + str(SCENARIO_PATHS.size()) + " · " + scenario_title, HORIZONTAL_ALIGNMENT_CENTER, 400, 16, Color("#edf1e8"))
+	draw_string(font, Vector2(290, 23), "Mission " + str(current_scenario_index + 1) + "/" + str(SCENARIO_PATHS.size()) + " · " + scenario_title + " · Force ennemie " + str(roundi(enemy_damage_multiplier * 100.0)) + "%", HORIZONTAL_ALIGNMENT_CENTER, 700, 16, Color("#edf1e8"))
 	if not selected_squads.is_empty():
 		var current: Dictionary = squads[selected_squads[0]]
 		var center := _squad_center(current)
