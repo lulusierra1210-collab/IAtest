@@ -13,6 +13,7 @@ Ouvre ce dossier dans Godot 4.3 ou plus récent, puis lance `scenes/battlefield.
 - Glisser le clic gauche : sélectionner plusieurs escouades
 - Clic droit : donner un ordre de déplacement; les soldats tirent automatiquement sur les ennemis à portée
 - Molette : zoomer; clic du milieu ou `WASD` / flèches : déplacer la caméra
+- `F` : recentrer la caméra sur l'escouade sélectionnée
 - `R` : recommencer la bataille
 
 ## État du prototype
