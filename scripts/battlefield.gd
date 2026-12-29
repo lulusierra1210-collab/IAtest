@@ -112,6 +112,14 @@ func _player_squad_index(ordinal: int) -> int:
 	return -1
 
 
+func _select_all_player_squads() -> void:
+	selected_squads.clear()
+	for squad_index in range(squads.size()):
+		if squads[squad_index].team == PLAYER:
+			selected_squads.append(squad_index)
+	active_control_group = 0
+
+
 func _recall_control_group(group_number: int) -> void:
 	var saved_group: Variant = control_groups.get(group_number, [])
 	var valid_squads: Array[int] = []
@@ -258,14 +266,15 @@ func _process(delta: float) -> void:
 		queue_redraw()
 		return
 	var camera_direction := Vector2.ZERO
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-		camera_direction.x -= 1.0
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-		camera_direction.x += 1.0
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
-		camera_direction.y -= 1.0
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-		camera_direction.y += 1.0
+	if not Input.is_key_pressed(KEY_CTRL):
+		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+			camera_direction.x -= 1.0
+		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+			camera_direction.x += 1.0
+		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+			camera_direction.y -= 1.0
+		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+			camera_direction.y += 1.0
 	if camera_direction != Vector2.ZERO:
 		camera_offset += camera_direction.normalized() * 420.0 * delta / camera_zoom
 		_clamp_camera()
@@ -856,6 +865,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					active_control_group = group_number
 			else:
 				_recall_control_group(group_number)
+		elif event.keycode == KEY_A and event.ctrl_pressed:
+			_select_all_player_squads()
 		elif event.keycode == KEY_F and not selected_squads.is_empty():
 			var focus_center := _selected_squads_center()
 			camera_offset = _world_to_projected(focus_center) - get_viewport_rect().size / (2.0 * camera_zoom)
@@ -1161,7 +1172,7 @@ func _draw() -> void:
 				draw_arc(waypoint_point, 6.0, 0, TAU, 16, Color("#d9e3a0"), 1.0)
 				previous_point = waypoint_point
 	draw_rect(Rect2(0, 674, 1280, 46), Color(0.04, 0.06, 0.07, 0.9))
-	draw_string(font, Vector2(22, 702), "1–4 : groupe   Ctrl + 1–4 : mémoriser   Glisser : sélection   Clic droit : ordre   Maj + clic droit : waypoint   O : objectif   C : formation   H : tenir   T : repli   G : feu   L : recharger   Espace : pause   V : vitesse   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer   N : suivante", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#dce4df"))
+	draw_string(font, Vector2(22, 702), "1–4 : groupe   Ctrl + 1–4 : mémoriser   Ctrl + A : clones   Glisser : sélection   Clic droit : ordre   Maj + clic droit : waypoint   O : objectif   C : formation   H : tenir   T : repli   G : feu   L : recharger   Espace : pause   V : vitesse   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer   N : suivante", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 35), _objective_status(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 16, objective_color)
 	draw_string(font, Vector2(1000, 58), "PAUSE" if paused or help_open else "Vitesse " + str(int(simulation_speed)) + "x", HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 79), _battle_time_text(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
@@ -1176,6 +1187,7 @@ func _draw() -> void:
 		var help_lines := [
 			"Clic gauche / glisser : sélectionner; Maj ajoute; Ctrl bascule la sélection",
 			"1–4 : rappeler un groupe; Ctrl + 1–4 : mémoriser la sélection",
+			"Ctrl + A : sélectionner toutes les escouades de clones",
 			"Clic droit sur le terrain : avancer et engager; sur un ennemi : concentrer le feu",
 			"Maj + clic droit : ajouter un waypoint à l’ordre",
 			"O : capturer le point; C : ligne / colonne; H : tenir; T : repli; G : feu libre / suspendu; L : recharger",
