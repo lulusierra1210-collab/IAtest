@@ -396,6 +396,7 @@ func _process_medic(squad_index: int, unit_index: int, squad: Dictionary, medic:
 	var patient := _nearest_wounded_ally(squad_index, medic.pos)
 	var destination := _formation_point(squad, unit_index)
 	if not patient.is_empty() and medic.pos.distance_to(patient.pos) < 210.0:
+		medic.facing = (patient.pos - medic.pos).normalized()
 		var patient_distance: float = medic.pos.distance_to(patient.pos)
 		if patient_distance < 34.0:
 			if patient.wounded:
@@ -412,6 +413,9 @@ func _process_medic(squad_index: int, unit_index: int, squad: Dictionary, medic:
 		var threat_position := threat.pos if not threat.is_empty() else medic.pos + Vector2(100, 0)
 		destination = _cover_position(medic.pos, destination, threat_position)
 	destination = _navigation_waypoint(medic.pos, destination)
+	var movement_direction := destination - medic.pos
+	if movement_direction.length_squared() > 0.01:
+		medic.facing = movement_direction.normalized()
 	var speed := 58.0 * (1.0 - medic.suppression * 0.55)
 	medic.pos = _clamp_world_position(medic.pos.move_toward(destination, speed * delta))
 
