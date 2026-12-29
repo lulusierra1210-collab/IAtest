@@ -857,6 +857,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				is_selecting = false
 		elif event.keycode == KEY_F1:
 			help_open = not help_open
+			if help_open:
+				is_selecting = false
+				is_panning = false
 		elif event.keycode == KEY_SPACE:
 			paused = not paused
 		elif event.keycode == KEY_V:
