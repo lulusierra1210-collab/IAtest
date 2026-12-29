@@ -1,0 +1,51 @@
+{
+  "title": "Avant-poste Virdis",
+  "objective": {
+    "name": "Balise",
+    "x": 1000.0,
+    "y": 780.0,
+    "capture_radius": 155.0,
+    "hold_seconds": 25.0
+  },
+  "cover": [
+    [390, 310, 180, 34, "wall"],
+    [640, 500, 40, 130, "bunker"],
+    [850, 650, 160, 40, "sandbag"],
+    [1120, 440, 145, 32, "crate"],
+    [1350, 700, 34, 150, "wall"],
+    [850, 1000, 190, 36, "bunker"],
+    [1140, 1080, 180, 40, "sandbag"]
+  ],
+  "squads": [
+    {
+      "team": "player",
+      "name": "Clones — reconnaissance",
+      "center": [200, 650],
+      "count": 10,
+      "role": "rifle",
+      "unit_roles": ["leader", "medic", "long", "long", "long", "short", "short", "short", "heavy", "heavy"]
+    },
+    {
+      "team": "player",
+      "name": "Clones — lourds",
+      "center": [200, 850],
+      "count": 8,
+      "role": "heavy",
+      "unit_roles": ["leader", "heavy", "heavy", "heavy", "heavy", "heavy", "heavy", "heavy"]
+    },
+    {
+      "team": "enemy",
+      "name": "Droids — garnison",
+      "center": [1750, 650],
+      "count": 10,
+      "role": "rifle"
+    },
+    {
+      "team": "enemy",
+      "name": "Droids — défense",
+      "center": [1700, 850],
+      "count": 8,
+      "role": "heavy"
+    }
+  ]
+}
