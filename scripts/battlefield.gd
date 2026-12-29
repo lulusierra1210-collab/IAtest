@@ -40,6 +40,8 @@ var objective_capturing_team := -1
 var objective_progress := 0.0
 var objective_hold_time := 0.0
 var objective_position := Vector2(650.0, 370.0)
+var objective_capture_radius := 135.0
+var objective_hold_seconds := 20.0
 
 
 func _ready() -> void:
@@ -57,6 +59,8 @@ func _load_default_scenario() -> void:
 		Rect2(590, 90, 34, 105), Rect2(870, 500, 34, 105),
 	]
 	objective_position = Vector2(650.0, 370.0)
+	objective_capture_radius = 135.0
+	objective_hold_seconds = 20.0
 	_add_squad(PLAYER, Vector2(180, 280), "Clones — ligne", 10, "rifle")
 	_add_squad(PLAYER, Vector2(180, 455), "Clones — appui", 8, "heavy")
 	_add_squad(ENEMY, Vector2(1090, 280), "Droids — ligne", 10, "rifle")
@@ -81,6 +85,8 @@ func _load_scenario() -> bool:
 	var objective_value: Variant = parsed.get("objective", {"x": 650.0, "y": 370.0})
 	var objective: Dictionary = objective_value if objective_value is Dictionary else {"x": 650.0, "y": 370.0}
 	objective_position = Vector2(float(objective.get("x", 650.0)), float(objective.get("y", 370.0)))
+	objective_capture_radius = maxf(40.0, float(objective.get("capture_radius", 135.0)))
+	objective_hold_seconds = maxf(1.0, float(objective.get("hold_seconds", 20.0)))
 	for rect_data in cover_data:
 		if rect_data is Array and rect_data.size() >= 4:
 			cover.append(Rect2(float(rect_data[0]), float(rect_data[1]), float(rect_data[2]), float(rect_data[3])))
@@ -502,7 +508,7 @@ func _update_objective(delta: float) -> void:
 	var nearby := [0, 0]
 	for squad in squads:
 		for unit in squad.units:
-			if unit.alive and not unit.wounded and unit.pos.distance_to(objective_position) <= 135.0:
+			if unit.alive and not unit.wounded and unit.pos.distance_to(objective_position) <= objective_capture_radius:
 				nearby[squad.team] += 1
 	if nearby[PLAYER] > 0 and nearby[ENEMY] > 0:
 		objective_hold_time = 0.0
@@ -513,7 +519,7 @@ func _update_objective(delta: float) -> void:
 		return
 	if objective_owner == team:
 		objective_hold_time += delta
-		if objective_hold_time >= 20.0:
+		if objective_hold_time >= objective_hold_seconds:
 			battle_over = true
 			result_text = "Victoire de la République" if team == PLAYER else "Les droïdes ont pris le terrain"
 		return
@@ -539,7 +545,7 @@ func _update_tracers(delta: float) -> void:
 func _objective_status() -> String:
 	if objective_owner >= 0:
 		var owner_name := "République" if objective_owner == PLAYER else "Droïdes"
-		return owner_name + " : " + str(int(objective_hold_time)) + "/20 s"
+		return owner_name + " : " + str(int(objective_hold_time)) + "/" + str(int(objective_hold_seconds)) + " s"
 	if objective_capturing_team >= 0:
 		var team_name := "République" if objective_capturing_team == PLAYER else "Droïdes"
 		return "Poste : " + team_name + " " + str(roundi(objective_progress * 100.0)) + "%"
@@ -715,9 +721,9 @@ func _draw() -> void:
 		objective_color = CLONE_COLOR
 	elif objective_capturing_team == ENEMY:
 		objective_color = DROID_COLOR
-	draw_arc(objective_position, 135.0, 0.0, TAU, 48, Color(objective_color, 0.42), 2.0)
+	draw_arc(objective_position, objective_capture_radius, 0.0, TAU, 48, Color(objective_color, 0.42), 2.0)
 	if objective_progress > 0.0 and objective_owner < 0:
-		draw_arc(objective_position, 135.0, -PI * 0.5, -PI * 0.5 + TAU * objective_progress, 48, objective_color, 4.0)
+		draw_arc(objective_position, objective_capture_radius, -PI * 0.5, -PI * 0.5 + TAU * objective_progress, 48, objective_color, 4.0)
 	draw_rect(Rect2(objective_position - Vector2(24, 24), Vector2(48, 48)), objective_color)
 	draw_rect(Rect2(objective_position - Vector2(12, 12), Vector2(24, 24)), Color("#344148"))
 	for i in range(squads.size()):
