@@ -1,0 +1,51 @@
+{
+  "title": "Plateau de Kestos",
+  "objective": {
+    "name": "Relais avancé",
+    "x": 1000.0,
+    "y": 800.0,
+    "capture_radius": 145.0,
+    "hold_seconds": 30.0
+  },
+  "cover": [
+    [500, 200, 40, 200, "wall"],
+    [700, 350, 240, 40, "bunker"],
+    [1100, 300, 40, 180, "wall"],
+    [450, 850, 180, 34, "sandbag"],
+    [850, 1050, 250, 42, "crate"],
+    [1330, 900, 40, 220, "wall"],
+    [1450, 480, 150, 36, "bunker"]
+  ],
+  "squads": [
+    {
+      "team": "player",
+      "name": "Clones — éclaireurs",
+      "center": [180, 300],
+      "count": 10,
+      "role": "rifle",
+      "unit_roles": ["leader", "medic", "long", "long", "long", "short", "short", "short", "heavy", "heavy"]
+    },
+    {
+      "team": "player",
+      "name": "Clones — appui lourd",
+      "center": [240, 500],
+      "count": 8,
+      "role": "heavy",
+      "unit_roles": ["leader", "heavy", "heavy", "heavy", "heavy", "heavy", "heavy", "heavy"]
+    },
+    {
+      "team": "enemy",
+      "name": "Droids — avant-garde",
+      "center": [1750, 1200],
+      "count": 10,
+      "role": "rifle"
+    },
+    {
+      "team": "enemy",
+      "name": "Droids — garde",
+      "center": [1680, 1000],
+      "count": 8,
+      "role": "heavy"
+    }
+  ]
+}
