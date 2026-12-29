@@ -57,3 +57,14 @@ L'équipe antivéhicule républicaine dispose actuellement de 3 soldats, chacun 
 
 ### Périmètre actuel
 Cette première liste comprend uniquement l'AT-RT et le TX-130. Aucun autre véhicule n'est ajouté au catalogue à ce stade.
+
+
+### Véhicule logistique — Turbo Tank (HAVw A6 Juggernaut)
+
+**Positionnement :** véhicule de logistique destiné exclusivement au ravitaillement des postes de contrôle.
+
+- Le Turbo Tank sert à acheminer des ravitaillements vers les postes de contrôle républicains.
+- Il n'est pas conçu comme un véhicule de combat ni comme un char supplémentaire dans le catalogue des véhicules offensifs.
+- Son rôle est lié au contrôle du terrain et au maintien de l'approvisionnement des positions.
+
+Le contenu exact des ravitaillements, les quantités transportées, les trajets, les conditions d'accès aux postes et les règles de protection du convoi restent à définir. Aucun armement ni rôle offensif ne lui est attribué dans cette conception initiale.
