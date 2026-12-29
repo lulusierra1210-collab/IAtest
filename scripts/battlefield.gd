@@ -62,7 +62,7 @@ func _add_squad(team: int, center: Vector2, label: String, count: int, role: Str
 		opening_order += Vector2(-36.0, -28.0) if role == "rifle" else Vector2(36.0, 28.0)
 	squads.append({"team": team, "name": label, "units": soldiers, "order": opening_order,
 		"home": center, "has_order": team == ENEMY, "role": role, "command": "attack_move",
-		"fire_mode": "free", "ai_state": "advance", "retreat_timer": 0.0,
+		"waypoints": [], "fire_mode": "free", "ai_state": "advance", "retreat_timer": 0.0,
 		"bound_team": 0, "bound_timer": 3.0, "bound_active": false})
 
 
@@ -112,6 +112,8 @@ func _process(delta: float) -> void:
 						squad.command = "attack_move"
 						squad.has_order = true
 			squads[si] = squad
+		if not squad.waypoints.is_empty() and _squad_center(squad).distance_to(squad.order) <= 38.0:
+			squad.order = squad.waypoints.pop_front()
 		var bounding_active := squad.command == "attack_move" and visible_enemy_index >= 0
 		squad.bound_active = bounding_active
 		if bounding_active:
@@ -434,8 +436,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			var world_target := _clamp_world_position(_screen_to_world(event.position))
 			for squad_index in selected_squads:
 				if squad_index >= 0 and squad_index < squads.size():
-					squads[squad_index].order = world_target + Vector2(0, selected_squads.find(squad_index) * 55.0)
-					squads[squad_index].has_order = true
+					var formation_offset := Vector2(0, selected_squads.find(squad_index) * 55.0)
+					if event.shift_pressed and squads[squad_index].has_order:
+						squads[squad_index].waypoints.append(world_target + formation_offset)
+					else:
+						squads[squad_index].waypoints.clear()
+						squads[squad_index].order = world_target + formation_offset
+						squads[squad_index].has_order = true
 					squads[squad_index].command = "attack_move"
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_zoom_at(event.position, 1.12)
@@ -470,11 +477,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				squads[squad_index].order = _squad_center(squads[squad_index])
 				squads[squad_index].has_order = true
 				squads[squad_index].command = "hold"
+				squads[squad_index].waypoints.clear()
 		elif event.keycode == KEY_T:
 			for squad_index in selected_squads:
 				squads[squad_index].order = squads[squad_index].home
 				squads[squad_index].has_order = true
 				squads[squad_index].command = "retreat"
+				squads[squad_index].waypoints.clear()
 		elif event.keycode == KEY_G:
 			for squad_index in selected_squads:
 				var next_mode := "hold_fire" if squads[squad_index].fire_mode == "free" else "free"
@@ -606,8 +615,14 @@ func _draw() -> void:
 				var order_point := _world_to_screen(selected.order)
 				draw_line(squad_center, order_point, Color(0.7, 0.85, 0.6, 0.35), 1.0)
 				draw_arc(order_point, 9.0, 0, TAU, 20, Color("#d9e3a0"), 1.5)
+			var previous_point := order_point
+			for waypoint in selected.waypoints:
+				var waypoint_point := _world_to_screen(waypoint)
+				draw_line(previous_point, waypoint_point, Color(0.7, 0.85, 0.6, 0.35), 1.0)
+				draw_arc(waypoint_point, 6.0, 0, TAU, 16, Color("#d9e3a0"), 1.0)
+				previous_point = waypoint_point
 	draw_rect(Rect2(0, 674, 1280, 46), Color(0.04, 0.06, 0.07, 0.9))
-	draw_string(font, Vector2(22, 702), "1 / 2 : escouade   Glisser : sélection   Clic droit : ordre   H : tenir   T : repli   G : feu libre/suspendu   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#dce4df"))
+	draw_string(font, Vector2(22, 702), "1 / 2 : escouade   Glisser : sélection   Clic droit : ordre   Maj + clic droit : waypoint   H : tenir   T : repli   G : feu   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 35), _objective_status(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 16, objective_color)
 	_draw_minimap()
 	if is_selecting and drag_origin.distance_to(drag_current) > 4.0:
