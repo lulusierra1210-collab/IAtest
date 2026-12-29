@@ -1,6 +1,7 @@
 extends Node2D
 
 const MAP_SIZE := Vector2(2000.0, 1600.0)
+const OBJECTIVE_POSITION := Vector2(650.0, 370.0)
 const PLAYER := 0
 const ENEMY := 1
 const CLONE_COLOR := Color("#78c9db")
@@ -20,6 +21,10 @@ var elapsed := 0.0
 var battle_over := false
 var result_text := ""
 var font: Font
+var objective_owner := -1
+var objective_capturing_team := -1
+var objective_progress := 0.0
+var objective_hold_time := 0.0
 
 
 func _ready() -> void:
@@ -50,7 +55,9 @@ func _add_squad(team: int, center: Vector2, label: String, count: int, role: Str
 			"hp": 100.0, "suppression": 0.0, "cooldown": randf_range(0.1, 0.8),
 			"role": soldier_role, "ammo": magazine, "max_ammo": magazine, "reload": 0.0, "alive": true,
 		})
-	var opening_order := center + Vector2(-520.0, 0.0) if team == ENEMY else center
+	var opening_order := OBJECTIVE_POSITION if team == ENEMY else center
+	if team == ENEMY:
+		opening_order += Vector2(-36.0, -28.0) if role == "rifle" else Vector2(36.0, 28.0)
 	squads.append({"team": team, "name": label, "units": soldiers, "order": opening_order,
 		"home": center, "has_order": team == ENEMY, "role": role, "command": "attack_move",
 		"ai_state": "advance", "retreat_timer": 0.0})
@@ -74,6 +81,7 @@ func _process(delta: float) -> void:
 		return
 	elapsed += delta
 	next_shot -= delta
+	_update_objective(delta)
 	for si in range(squads.size()):
 		var squad: Dictionary = squads[si]
 		if squad.team == ENEMY:
@@ -346,6 +354,47 @@ func _check_victory() -> void:
 		result_text = "Victoire de la République" if player_alive else "La République a perdu le terrain"
 
 
+func _update_objective(delta: float) -> void:
+	var nearby := [0, 0]
+	for squad in squads:
+		for unit in squad.units:
+			if unit.alive and unit.pos.distance_to(OBJECTIVE_POSITION) <= 135.0:
+				nearby[squad.team] += 1
+	if nearby[PLAYER] > 0 and nearby[ENEMY] > 0:
+		objective_hold_time = 0.0
+		return
+	var team := PLAYER if nearby[PLAYER] > 0 else ENEMY if nearby[ENEMY] > 0 else -1
+	if team < 0:
+		objective_hold_time = 0.0
+		return
+	if objective_owner == team:
+		objective_hold_time += delta
+		if objective_hold_time >= 20.0:
+			battle_over = true
+			result_text = "Victoire de la République" if team == PLAYER else "Les droïdes ont pris le terrain"
+		return
+	objective_hold_time = 0.0
+	if objective_capturing_team != team:
+		objective_capturing_team = team
+		objective_progress = 0.0
+	var capture_speed := minf(nearby[team], 3.0) / 15.0
+	objective_progress = minf(1.0, objective_progress + delta * capture_speed)
+	if objective_progress >= 1.0:
+		objective_owner = team
+		objective_hold_time = 0.0
+		objective_capturing_team = -1
+
+
+func _objective_status() -> String:
+	if objective_owner >= 0:
+		var owner_name := "République" if objective_owner == PLAYER else "Droïdes"
+		return owner_name + " : " + str(int(objective_hold_time)) + "/20 s"
+	if objective_capturing_team >= 0:
+		var team_name := "République" if objective_capturing_team == PLAYER else "Droïdes"
+		return "Poste : " + team_name + " " + str(roundi(objective_progress * 100.0)) + "%"
+	return "Poste de contrôle : neutre"
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -472,6 +521,14 @@ func _draw() -> void:
 	for rect in cover:
 		draw_rect(rect, Color("#536254"))
 		draw_rect(Rect2(rect.position + Vector2(3, 3), rect.size - Vector2(6, 6)), Color("#68755f"), false, 2.0)
+	var objective_color := Color("#d9d4a0")
+	if objective_owner == PLAYER:
+		objective_color = CLONE_COLOR
+	elif objective_owner == ENEMY:
+		objective_color = DROID_COLOR
+	draw_arc(OBJECTIVE_POSITION, 135.0, 0.0, TAU, 48, Color(objective_color, 0.42), 2.0)
+	draw_rect(Rect2(OBJECTIVE_POSITION - Vector2(24, 24), Vector2(48, 48)), objective_color)
+	draw_rect(Rect2(OBJECTIVE_POSITION - Vector2(12, 12), Vector2(24, 24)), Color("#344148"))
 	for i in range(squads.size()):
 		var squad: Dictionary = squads[i]
 		var color := CLONE_COLOR if squad.team == PLAYER else DROID_COLOR
@@ -511,6 +568,7 @@ func _draw() -> void:
 				draw_arc(order_point, 9.0, 0, TAU, 20, Color("#d9e3a0"), 1.5)
 	draw_rect(Rect2(0, 674, 1280, 46), Color(0.04, 0.06, 0.07, 0.9))
 	draw_string(font, Vector2(22, 702), "1 / 2 : escouade   Glisser : sélection   Clic droit : attaque/déplacement   H : tenir   T : repli   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#dce4df"))
+	draw_string(font, Vector2(1000, 35), _objective_status(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 16, objective_color)
 	if is_selecting and drag_origin.distance_to(drag_current) > 4.0:
 		draw_rect(Rect2(drag_origin, drag_current - drag_origin).abs(), Color(0.6, 0.85, 0.8, 0.12), true)
 		draw_rect(Rect2(drag_origin, drag_current - drag_origin).abs(), Color("#9ad7d0"), false, 1.0)
