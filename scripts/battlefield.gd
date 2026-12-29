@@ -166,7 +166,7 @@ func _process(delta: float) -> void:
 					unit.ammo -= 1
 					var distance := unit.pos.distance_to(target.pos)
 					target.hp -= _weapon_damage(unit.role, distance)
-						target.suppression = minf(1.0, target.suppression + _profile(unit.role).suppression)
+					target.suppression = minf(1.0, target.suppression + _profile(unit.role).suppression)
 					tracers.append({"from": unit.pos, "to": target.pos, "color": CLONE_COLOR if squad.team == PLAYER else DROID_COLOR, "ttl": 0.12})
 					if target.hp <= 0.0:
 						target.hp = 1.0
