@@ -1097,7 +1097,7 @@ func _draw() -> void:
 	for tracer in tracers:
 		draw_line(tracer.from, tracer.to, Color(tracer.color, clampf(tracer.ttl / 0.12, 0.0, 1.0)), 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	draw_string(font, Vector2(440, 23), scenario_title, HORIZONTAL_ALIGNMENT_CENTER, 400, 16, Color("#edf1e8"))
+	draw_string(font, Vector2(440, 23), "Mission " + str(current_scenario_index + 1) + "/" + str(SCENARIO_PATHS.size()) + " · " + scenario_title, HORIZONTAL_ALIGNMENT_CENTER, 400, 16, Color("#edf1e8"))
 	if not selected_squads.is_empty():
 		var current: Dictionary = squads[selected_squads[0]]
 		var center := _squad_center(current)
