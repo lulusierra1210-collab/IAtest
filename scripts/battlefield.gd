@@ -53,14 +53,14 @@ func _add_squad(team: int, center: Vector2, label: String, count: int, role: Str
 		soldiers.append({
 			"pos": center + Vector2(col * 17.0 - 34.0, row * 22.0 - 11.0),
 			"hp": 100.0, "suppression": 0.0, "cooldown": randf_range(0.1, 0.8),
-			"role": soldier_role, "ammo": magazine, "max_ammo": magazine, "reload": 0.0, "alive": true,
+			"role": soldier_role, "fireteam": i % 2, "ammo": magazine, "max_ammo": magazine, "reload": 0.0, "alive": true,
 		})
 	var opening_order := OBJECTIVE_POSITION if team == ENEMY else center
 	if team == ENEMY:
 		opening_order += Vector2(-36.0, -28.0) if role == "rifle" else Vector2(36.0, 28.0)
 	squads.append({"team": team, "name": label, "units": soldiers, "order": opening_order,
 		"home": center, "has_order": team == ENEMY, "role": role, "command": "attack_move",
-		"ai_state": "advance", "retreat_timer": 0.0})
+		"ai_state": "advance", "retreat_timer": 0.0, "bound_team": 0, "bound_timer": 3.0, "bound_active": false})
 
 
 func _process(delta: float) -> void:
@@ -84,6 +84,7 @@ func _process(delta: float) -> void:
 	_update_objective(delta)
 	for si in range(squads.size()):
 		var squad: Dictionary = squads[si]
+		var visible_enemy_index := _visible_enemy_squad(si)
 		if squad.team == ENEMY:
 			if squad.ai_state == "retreat":
 				squad.retreat_timer -= delta
@@ -100,7 +101,7 @@ func _process(delta: float) -> void:
 					squad.order = squad.home
 					squad.has_order = true
 			if squad.ai_state == "advance":
-				var enemy_target := _visible_enemy_squad(si)
+				var enemy_target := visible_enemy_index
 				if enemy_target >= 0:
 					var player_center := _squad_center(squads[enemy_target])
 					if not squad.has_order or squad.order.distance_to(player_center) > 90.0:
@@ -108,6 +109,15 @@ func _process(delta: float) -> void:
 						squad.command = "attack_move"
 						squad.has_order = true
 			squads[si] = squad
+		var bounding_active := squad.command == "attack_move" and visible_enemy_index >= 0
+		squad.bound_active = bounding_active
+		if bounding_active:
+			squad.bound_timer -= delta
+			if squad.bound_timer <= 0.0:
+				squad.bound_team = 1 - squad.bound_team
+				squad.bound_timer = 3.0
+		else:
+			squad.bound_timer = 0.0
 		for ui in range(squad.units.size()):
 			var unit: Dictionary = squad.units[ui]
 			if not unit.alive:
@@ -127,7 +137,8 @@ func _process(delta: float) -> void:
 			var target := _nearest_enemy_unit(unit.pos, squad.team)
 			var target_range := _weapon_range(unit.role)
 			var in_range := target.size() > 0 and unit.pos.distance_to(target.pos) <= target_range and _has_line_of_sight(unit.pos, target.pos)
-			if in_range and squad.command != "retreat":
+			var bounding_unit_advances := bounding_active and unit.fireteam == squad.bound_team
+			if in_range and squad.command != "retreat" and not bounding_unit_advances:
 				if unit.reload <= 0.0 and unit.cooldown <= 0.0 and unit.ammo > 0:
 					unit.cooldown = 1.15 if unit.role == "heavy" else 1.55
 					unit.ammo -= 1
@@ -572,7 +583,10 @@ func _draw() -> void:
 		draw_string(font, Vector2(24, 35), selected_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#edf1e8"))
 		draw_string(font, Vector2(24, 58), "Clic droit : déplacer / engager", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#b9c9c5"))
 		draw_string(font, Vector2(24, 79), _role_summary(current), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c7d7d0"))
-		draw_string(font, Vector2(24, 100), "Cohésion " + str(_readiness(current)) + "%   ·   Ordre : " + _command_label(current.command), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c7d7d0"))
+		var command_text := _command_label(current.command)
+		if current.bound_active:
+			command_text += "   ·   équipe mobile " + str(current.bound_team + 1)
+		draw_string(font, Vector2(24, 100), "Cohésion " + str(_readiness(current)) + "%   ·   Ordre : " + command_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c7d7d0"))
 		for squad_index in selected_squads:
 			var selected: Dictionary = squads[squad_index]
 			if selected.has_order:
