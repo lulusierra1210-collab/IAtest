@@ -28,7 +28,8 @@
       "name": "Clones — appui",
       "center": [180, 455],
       "count": 8,
-      "role": "heavy"
+      "role": "heavy",
+      "unit_roles": ["leader", "heavy", "heavy", "heavy", "heavy", "heavy", "heavy", "heavy"]
     },
     {
       "team": "enemy",
