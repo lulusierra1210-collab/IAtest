@@ -1,5 +1,6 @@
 {
   "title": "Relais de Kestrel",
+  "enemy_damage_multiplier": 1.0,
   "objective": {
     "name": "Relais",
     "x": 650.0,
