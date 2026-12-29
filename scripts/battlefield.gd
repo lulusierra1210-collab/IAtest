@@ -87,13 +87,23 @@ func _load_scenario() -> bool:
 	squads.clear()
 	var objective_value: Variant = parsed.get("objective", {"x": 650.0, "y": 370.0})
 	var objective: Dictionary = objective_value if objective_value is Dictionary else {"x": 650.0, "y": 370.0}
-	scenario_title = str(parsed.get("title", "Mission tactique"))
-	objective_position = Vector2(float(objective.get("x", 650.0)), float(objective.get("y", 370.0)))
-	objective_capture_radius = maxf(40.0, float(objective.get("capture_radius", 135.0)))
-	objective_hold_seconds = maxf(1.0, float(objective.get("hold_seconds", 20.0)))
+	scenario_title = str(parsed.get("title", "Mission tactique")).strip_edges()
+	if scenario_title.is_empty():
+		scenario_title = "Mission tactique"
+	objective_position = _clamp_world_position(Vector2(float(objective.get("x", 650.0)), float(objective.get("y", 370.0))))
+	objective_capture_radius = clampf(float(objective.get("capture_radius", 135.0)), 40.0, 400.0)
+	objective_hold_seconds = clampf(float(objective.get("hold_seconds", 20.0)), 1.0, 600.0)
 	for rect_data in cover_data:
 		if rect_data is Array and rect_data.size() >= 4:
-			cover.append(Rect2(float(rect_data[0]), float(rect_data[1]), float(rect_data[2]), float(rect_data[3])))
+			var rect_position := Vector2(float(rect_data[0]), float(rect_data[1]))
+			var rect_size := Vector2(float(rect_data[2]), float(rect_data[3]))
+			if rect_size.x <= 0.0 or rect_size.y <= 0.0:
+				continue
+			rect_position.x = clampf(rect_position.x, 0.0, MAP_SIZE.x - 1.0)
+			rect_position.y = clampf(rect_position.y, 0.0, MAP_SIZE.y - 1.0)
+			rect_size.x = clampf(rect_size.x, 1.0, MAP_SIZE.x - rect_position.x)
+			rect_size.y = clampf(rect_size.y, 1.0, MAP_SIZE.y - rect_position.y)
+			cover.append(Rect2(rect_position, rect_size))
 	for squad_data in squads_data:
 		if not (squad_data is Dictionary):
 			continue
@@ -107,7 +117,9 @@ func _load_scenario() -> bool:
 		var team := PLAYER if team_name == "player" else ENEMY
 		var unit_roles_value: Variant = squad_data.get("unit_roles", [])
 		var unit_roles: Array = unit_roles_value if unit_roles_value is Array else []
-		_add_squad(team, Vector2(float(center_data[0]), float(center_data[1])), str(squad_data.get("name", "Escouade")), int(squad_data.get("count", 10)), str(squad_data.get("role", "rifle")), unit_roles)
+		var center := _clamp_world_position(Vector2(float(center_data[0]), float(center_data[1])))
+		var count := clampi(int(squad_data.get("count", 10)), 1, 30)
+		_add_squad(team, center, str(squad_data.get("name", "Escouade")), count, str(squad_data.get("role", "rifle")), unit_roles)
 	return not cover.is_empty() and squads.size() >= 2
 
 
