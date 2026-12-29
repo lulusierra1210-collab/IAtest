@@ -102,18 +102,22 @@ func _load_scenario() -> bool:
 			continue
 		var center_data: Array = center_value
 		var team := PLAYER if team_name == "player" else ENEMY
-		_add_squad(team, Vector2(float(center_data[0]), float(center_data[1])), str(squad_data.get("name", "Escouade")), int(squad_data.get("count", 10)), str(squad_data.get("role", "rifle")))
+		var unit_roles_value: Variant = squad_data.get("unit_roles", [])
+		var unit_roles: Array = unit_roles_value if unit_roles_value is Array else []
+		_add_squad(team, Vector2(float(center_data[0]), float(center_data[1])), str(squad_data.get("name", "Escouade")), int(squad_data.get("count", 10)), str(squad_data.get("role", "rifle")), unit_roles)
 	return not cover.is_empty() and squads.size() >= 2
 
 
-func _add_squad(team: int, center: Vector2, label: String, count: int, role: String) -> void:
+func _add_squad(team: int, center: Vector2, label: String, count: int, role: String, unit_roles: Array = []) -> void:
 	var soldiers: Array[Dictionary] = []
 	var clone_roles: Array[String] = ["leader", "medic", "long", "long", "long", "short", "short", "short", "heavy", "heavy"]
 	for i in range(count):
 		var row := i / 5
 		var col := i % 5
 		var soldier_role := "heavy" if role == "heavy" else "rifle"
-		if team == PLAYER and role == "rifle" and count == 10:
+		if i < unit_roles.size() and unit_profiles.has(str(unit_roles[i])):
+			soldier_role = str(unit_roles[i])
+		elif team == PLAYER and role == "rifle" and count == 10:
 			soldier_role = clone_roles[i]
 		var magazine := _magazine_size(soldier_role)
 		soldiers.append({
