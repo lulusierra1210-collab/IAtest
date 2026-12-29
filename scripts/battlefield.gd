@@ -22,6 +22,7 @@ var unit_profiles: Dictionary = UNIT_PROFILES.duplicate(true)
 var squads: Array[Dictionary] = []
 var cover: Array[Rect2] = []
 var selected_squads: Array[int] = [0]
+var control_groups: Dictionary = {}
 var tracers: Array[Dictionary] = []
 var camera_offset := Vector2.ZERO
 var camera_zoom := 1.0
@@ -53,6 +54,11 @@ func _ready() -> void:
 		_load_default_scenario()
 	var first_player_squad := _player_squad_index(0)
 	selected_squads = [first_player_squad] if first_player_squad >= 0 else []
+	var second_player_squad := _player_squad_index(1)
+	if first_player_squad >= 0:
+		control_groups[1] = [first_player_squad]
+	if second_player_squad >= 0:
+		control_groups[2] = [second_player_squad]
 
 
 func _player_squad_index(ordinal: int) -> int:
@@ -64,6 +70,17 @@ func _player_squad_index(ordinal: int) -> int:
 			return squad_index
 		player_index += 1
 	return -1
+
+
+func _recall_control_group(group_number: int) -> void:
+	var saved_group: Variant = control_groups.get(group_number, [])
+	var valid_squads: Array[int] = []
+	if saved_group is Array:
+		for squad_index in saved_group:
+			var index := int(squad_index)
+			if index >= 0 and index < squads.size() and squads[index].team == PLAYER and not valid_squads.has(index):
+				valid_squads.append(index)
+	selected_squads = valid_squads
 
 
 func _load_default_scenario() -> void:
@@ -738,11 +755,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			_clamp_camera()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_1:
-			var first_player_squad := _player_squad_index(0)
-			selected_squads = [first_player_squad] if first_player_squad >= 0 else []
+			if event.ctrl_pressed:
+				if not selected_squads.is_empty():
+					control_groups[1] = selected_squads.duplicate()
+			else:
+				_recall_control_group(1)
 		elif event.keycode == KEY_2:
-			var second_player_squad := _player_squad_index(1)
-			selected_squads = [second_player_squad] if second_player_squad >= 0 else []
+			if event.ctrl_pressed:
+				if not selected_squads.is_empty():
+					control_groups[2] = selected_squads.duplicate()
+			else:
+				_recall_control_group(2)
 		elif event.keycode == KEY_F and not selected_squads.is_empty():
 			var focus_center := _selected_squads_center()
 			camera_offset = _world_to_projected(focus_center) - get_viewport_rect().size / (2.0 * camera_zoom)
@@ -984,7 +1007,7 @@ func _draw() -> void:
 				draw_arc(waypoint_point, 6.0, 0, TAU, 16, Color("#d9e3a0"), 1.0)
 				previous_point = waypoint_point
 	draw_rect(Rect2(0, 674, 1280, 46), Color(0.04, 0.06, 0.07, 0.9))
-	draw_string(font, Vector2(22, 702), "1 / 2 : escouade   Glisser : sélection   Clic droit : ordre   Maj + clic droit : waypoint   C : formation   H : tenir   T : repli   G : feu   Espace : pause   V : vitesse   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#dce4df"))
+	draw_string(font, Vector2(22, 702), "1 / 2 : groupe   Ctrl + 1 / 2 : mémoriser   Glisser : sélection   Clic droit : ordre   Maj + clic droit : waypoint   C : formation   H : tenir   T : repli   G : feu   Espace : pause   V : vitesse   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 35), _objective_status(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 16, objective_color)
 	draw_string(font, Vector2(1000, 58), "PAUSE" if paused else "Vitesse " + str(int(simulation_speed)) + "x", HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 79), _battle_time_text(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
