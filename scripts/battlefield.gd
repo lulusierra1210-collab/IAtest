@@ -120,7 +120,14 @@ func _load_scenario() -> bool:
 		var center := _clamp_world_position(Vector2(float(center_data[0]), float(center_data[1])))
 		var count := clampi(int(squad_data.get("count", 10)), 1, 30)
 		_add_squad(team, center, str(squad_data.get("name", "Escouade")), count, str(squad_data.get("role", "rifle")), unit_roles)
-	return not cover.is_empty() and squads.size() >= 2
+	var has_player_squad := false
+	var has_enemy_squad := false
+	for squad in squads:
+		if squad.team == PLAYER:
+			has_player_squad = true
+		else:
+			has_enemy_squad = true
+	return not cover.is_empty() and has_player_squad and has_enemy_squad
 
 
 func _add_squad(team: int, center: Vector2, label: String, count: int, role: String, unit_roles: Array = []) -> void:
