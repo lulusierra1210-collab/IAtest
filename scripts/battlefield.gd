@@ -772,13 +772,20 @@ func _draw() -> void:
 			command_text += "   ·   équipe mobile " + str(current.bound_team + 1)
 		var fire_text := "feu libre" if current.fire_mode == "free" else "tir suspendu"
 		draw_string(font, Vector2(24, 100), "Cohésion " + str(_readiness(current)) + "%   ·   " + command_text + "   ·   " + fire_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c7d7d0"))
+		if selected_squads.size() > 1:
+			var group_status: Array[String] = []
+			for squad_index in selected_squads:
+				var selected_squad: Dictionary = squads[squad_index]
+				group_status.append(str(selected_squad.name) + " " + str(_living_count(selected_squad)) + "/" + str(selected_squad.units.size()) + " · cohésion " + str(_readiness(selected_squad)) + "%")
+			draw_string(font, Vector2(24, 121), "Groupe : " + "   |   ".join(group_status), HORIZONTAL_ALIGNMENT_LEFT, 720, 12, Color("#c7d7d0"))
 		for squad_index in selected_squads:
 			var selected: Dictionary = squads[squad_index]
-			if selected.has_order:
-				var squad_center := _world_to_screen(_squad_center(selected))
-				var order_point := _world_to_screen(selected.order)
-				draw_line(squad_center, order_point, Color(0.7, 0.85, 0.6, 0.35), 1.0)
-				draw_arc(order_point, 9.0, 0, TAU, 20, Color("#d9e3a0"), 1.5)
+			if not selected.has_order:
+				continue
+			var squad_center := _world_to_screen(_squad_center(selected))
+			var order_point := _world_to_screen(selected.order)
+			draw_line(squad_center, order_point, Color(0.7, 0.85, 0.6, 0.35), 1.0)
+			draw_arc(order_point, 9.0, 0, TAU, 20, Color("#d9e3a0"), 1.5)
 			var previous_point := order_point
 			for waypoint in selected.waypoints:
 				var waypoint_point := _world_to_screen(waypoint)
