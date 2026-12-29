@@ -841,6 +841,13 @@ func _draw() -> void:
 	for i in range(squads.size()):
 		var squad: Dictionary = squads[i]
 		var color := CLONE_COLOR if squad.team == PLAYER else DROID_COLOR
+		var is_focused_target := false
+		for selected_index in selected_squads:
+			if selected_index >= 0 and selected_index < squads.size() and int(squads[selected_index].get("target_squad", -1)) == i:
+				is_focused_target = true
+				break
+		if is_focused_target:
+			draw_arc(_squad_center(squad), 18.0, 0.0, TAU, 32, Color("#f28a3b"), 2.5)
 		for unit in squad.units:
 			if not unit.alive:
 				# Downed soldiers remain visible as battlefield state.
@@ -909,8 +916,11 @@ func _draw() -> void:
 				continue
 			var squad_center := _world_to_screen(_squad_center(selected))
 			var order_point := _world_to_screen(selected.order)
-			draw_line(squad_center, order_point, Color(0.7, 0.85, 0.6, 0.35), 1.0)
-			draw_arc(order_point, 9.0, 0, TAU, 20, Color("#d9e3a0"), 1.5)
+			var order_color := Color("#d9e3a0")
+			if int(selected.get("target_squad", -1)) >= 0:
+				order_color = Color("#f28a3b")
+			draw_line(squad_center, order_point, Color(order_color, 0.42), 1.0)
+			draw_arc(order_point, 9.0, 0, TAU, 20, order_color, 1.5)
 			var previous_point := order_point
 			for waypoint in selected.waypoints:
 				var waypoint_point := _world_to_screen(waypoint)
