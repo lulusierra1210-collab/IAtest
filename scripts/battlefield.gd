@@ -232,7 +232,7 @@ func _process(delta: float) -> void:
 	if camera_direction != Vector2.ZERO:
 		camera_offset += camera_direction.normalized() * 420.0 * delta / camera_zoom
 		_clamp_camera()
-	if battle_over or paused:
+	if battle_over or paused or help_open:
 		queue_redraw()
 		return
 	delta *= simulation_speed
@@ -742,6 +742,8 @@ func _battle_survivor_text() -> String:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if help_open and not (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_F1 or event.keycode == KEY_ESCAPE)):
+		return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			if MINIMAP_RECT.has_point(event.position):
@@ -1109,7 +1111,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 674, 1280, 46), Color(0.04, 0.06, 0.07, 0.9))
 	draw_string(font, Vector2(22, 702), "1–4 : groupe   Ctrl + 1–4 : mémoriser   Glisser : sélection   Clic droit : ordre   Maj + clic droit : waypoint   C : formation   H : tenir   T : repli   G : feu   L : recharger   Espace : pause   V : vitesse   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 35), _objective_status(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 16, objective_color)
-	draw_string(font, Vector2(1000, 58), "PAUSE" if paused else "Vitesse " + str(int(simulation_speed)) + "x", HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
+	draw_string(font, Vector2(1000, 58), "PAUSE" if paused or help_open else "Vitesse " + str(int(simulation_speed)) + "x", HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 79), _battle_time_text(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
 	_draw_minimap()
 	if is_selecting and drag_origin.distance_to(drag_current) > 4.0:
