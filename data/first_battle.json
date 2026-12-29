@@ -19,7 +19,8 @@
       "name": "Clones — ligne",
       "center": [180, 280],
       "count": 10,
-      "role": "rifle"
+      "role": "rifle",
+      "unit_roles": ["leader", "medic", "long", "long", "long", "short", "short", "short", "heavy", "heavy"]
     },
     {
       "team": "player",
