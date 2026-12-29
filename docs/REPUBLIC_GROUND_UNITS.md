@@ -53,7 +53,20 @@ La distinction exacte entre les catégories d'armes longues et courtes, ainsi qu
 - Chaque soldat est équipé d'un lance-roquettes.
 - Chaque soldat dispose de 2 roquettes, soit 6 roquettes au total pour l'équipe.
 - Les lance-roquettes peuvent engager des cibles terrestres et aériennes.
-- Référence de dégâts des roquettes antivéhicules : 1 impact pour un véhicule léger ; 2 à 3 pour un véhicule moyen ; 3 à 4 pour un véhicule lourd ou très lourd. Le nombre nécessaire dépend de la zone touchée : un impact à l'arrière, moins protégé, inflige davantage de dégâts. À l'arrière, 2 roquettes suffisent pour un véhicule moyen et 3 pour un véhicule lourd. Les impacts sur les zones mieux protégées nécessitent davantage de roquettes.
+### Dégâts des roquettes selon la direction d'impact
+
+Les dégâts et la résistance au tir antichar dépendent de la direction d'arrivée de la roquette. Les valeurs ci-dessous indiquent le nombre d'impacts nécessaires pour détruire le véhicule.
+
+| Catégorie | De face | De côté | Par l'arrière |
+|---|---:|---:|---:|
+| Léger — AT-RT | 1 | 1 | 1 |
+| Moyen — TX-130 | 3 | 2 | 1 |
+| Très lourd — AT-TE | 4 | 2 à 3 | 2 |
+
+- **AT-RT :** blindage très faible ; une seule roquette suffit quelle que soit la direction d'impact.
+- **TX-130 :** blindage moyen ; l'arrière est le point le plus vulnérable, les flancs sont intermédiaires et le blindage frontal est le plus résistant.
+- **AT-TE :** blindage très lourd ; il résiste le mieux aux tirs frontaux, mais son arrière est plus vulnérable. Les flancs présentent une résistance intermédiaire.
+- Les nombres d'impacts sont des seuils de destruction pour la conception initiale. Les dégâts par impact et les éventuelles variations liées aux angles exacts seront précisés lors de l'équilibrage.
 - Les munitions sont suivies individuellement pour chaque soldat.
 - Après épuisement des roquettes, l'équipe doit être réapprovisionnée pour retrouver sa capacité offensive.
 
