@@ -1,6 +1,6 @@
 # Star Wars — Galactic Front
 
-Prototype RTS tactique 2D sous Godot 4. Le jeu met l'accent sur les ordres d'escouade et les réactions locales des soldats : déplacement, prise de couvert, tir, suppression et pertes.
+Prototype RTS tactique isométrique sous Godot 4. Le jeu met l'accent sur les ordres d'escouade et les réactions locales des soldats : déplacement, prise de couvert, tir, suppression et pertes.
 
 ## Lancer
 
@@ -19,4 +19,4 @@ Ouvre ce dossier dans Godot 4.3 ou plus récent, puis lance `scenes/battlefield.
 
 ## État du prototype
 
-La bataille utilise des formes de remplacement, deux escouades de clones contre deux escouades de droïdes, des couverts simples et une IA qui avance vers un point de ralliement, réagit aux ennemis visibles et se replie sous une forte suppression ou après de lourdes pertes. Les unités se déplacent et tirent individuellement, contournent les obstacles, se mettent à couvert sous le feu et rechargent leurs armes. La première escouade de clones comprend un chef, un médecin, des soldats à courte et longue portée, et deux soldats lourds. Le médecin soigne ses alliés sans prendre part au combat. Le joueur peut tenir sa position ou ordonner un repli; un indicateur résume l'effectif et la suppression de l'escouade. La caméra peut se déplacer et zoomer, et plusieurs escouades peuvent recevoir le même ordre. Les armes, valeurs et règles sont provisoires; cette base sert à éprouver la boucle tactique avant d'ajouter la caméra isométrique et les systèmes de soutien.
+La bataille utilise des formes de remplacement, deux escouades de clones contre deux escouades de droïdes, des couverts simples et une IA qui avance vers un point de ralliement, réagit aux ennemis visibles et se replie sous une forte suppression ou après de lourdes pertes. Les unités se déplacent et tirent individuellement, contournent les obstacles, se mettent à couvert sous le feu et rechargent leurs armes. La première escouade de clones comprend un chef, un médecin, des soldats à courte et longue portée, et deux soldats lourds. Le médecin soigne ses alliés sans prendre part au combat. Le joueur peut tenir sa position ou ordonner un repli; un indicateur résume l'effectif et la suppression de l'escouade. La caméra isométrique peut se déplacer et zoomer, et plusieurs escouades peuvent recevoir le même ordre. Les armes, valeurs et règles sont provisoires; cette base sert à éprouver la boucle tactique avant d'ajouter des graphismes plus aboutis et les systèmes de soutien.
