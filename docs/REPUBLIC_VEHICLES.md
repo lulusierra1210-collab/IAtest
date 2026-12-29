@@ -20,16 +20,16 @@ Les valeurs chiffrées de vitesse, blindage, dégâts, coût et cadence de tir n
 
 L'AT-RT doit pouvoir accompagner les troupes, se déplacer plus rapidement qu'elles et apporter une puissance de feu efficace contre l'infanterie. Il peut également endommager les véhicules légers, sans être défini comme un véhicule spécialisé dans la lutte antichar.
 
-### Véhicule 02 — TX-130 (char lourd de la République)
+### Véhicule 02 — TX-130 (char moyen de la République)
 
-**Positionnement :** char lourd polyvalent, conçu pour fournir une puissance de feu importante contre l'infanterie comme contre les véhicules.
+**Positionnement :** char moyen polyvalent, conçu pour fournir une puissance de feu importante contre l'infanterie comme contre les véhicules.
 
 | Caractéristique | Définition initiale |
 |---|---|
-| Catégorie | Char lourd |
+| Catégorie | Char moyen |
 | Rôle | Anti-infanterie et antivéhicule |
 | Cibles terrestres | Infanterie, véhicules légers et véhicules lourds |
-| Rôle tactique | Appui blindé lourd et engagement de cibles variées |
+| Rôle tactique | Appui blindé moyen et engagement de cibles variées |
 
 Le TX-130 doit être capable de combattre efficacement l'infanterie et les véhicules légers à lourds. Ses valeurs de blindage, vitesse, armement détaillé, dégâts et coût restent à définir.
 
@@ -58,6 +58,19 @@ L'équipe antivéhicule républicaine dispose actuellement de 3 soldats, chacun 
 ### Périmètre actuel
 Cette première liste comprend uniquement l'AT-RT et le TX-130. Aucun autre véhicule n'est ajouté au catalogue à ce stade.
 
+
+### Véhicule 03 — AT-TE (char très lourd)
+
+**Positionnement :** plateforme blindée très lourde, conçue pour engager aussi bien les unités terrestres que les unités aériennes.
+
+| Caractéristique | Définition initiale |
+|---|---|
+| Catégorie | Char très lourd |
+| Cibles | Unités terrestres et aériennes |
+| Rôle tactique | Appui blindé très lourd et puissance de feu polyvalente |
+| Coût de déploiement | Le plus élevé parmi les véhicules républicains |
+
+L'AT-TE est le véhicule républicain le plus coûteux à déployer dans le catalogue défini à ce stade. Il doit pouvoir engager les forces terrestres et aériennes. Son armement détaillé, ses portées, ses dégâts, sa mobilité, sa résistance et ses règles de ciblage aérien restent à définir.
 
 ### Véhicule logistique — Turbo Tank (HAVw A6 Juggernaut)
 
