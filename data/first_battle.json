@@ -1,7 +1,9 @@
 {
   "objective": {
     "x": 650.0,
-    "y": 370.0
+    "y": 370.0,
+    "capture_radius": 135.0,
+    "hold_seconds": 20.0
   },
   "cover": [
     [290, 190, 130, 32],
