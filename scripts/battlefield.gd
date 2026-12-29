@@ -752,10 +752,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_LEFT and is_selecting:
 			is_selecting = false
 			var additive_selection := event.shift_pressed
+			var toggle_selection := event.ctrl_pressed
 			if drag_origin.distance_to(event.position) > 10.0:
-				_select_rectangle(drag_origin, event.position, additive_selection)
+				_select_rectangle(drag_origin, event.position, additive_selection, toggle_selection)
 			else:
-				_select_at(_screen_to_world(event.position), additive_selection)
+				_select_at(_screen_to_world(event.position), additive_selection, toggle_selection)
 		elif event.button_index == MOUSE_BUTTON_MIDDLE:
 			is_panning = false
 	elif event is InputEventMouseMotion:
@@ -848,7 +849,7 @@ func _clamp_camera() -> void:
 	camera_offset.y = clampf(camera_offset.y, minf(0.0, maximum.y), maxf(0.0, maximum.y))
 
 
-func _select_at(point: Vector2, additive: bool = false) -> void:
+func _select_at(point: Vector2, additive: bool = false, toggle: bool = false) -> void:
 	active_control_group = 0
 	var nearest := -1
 	var distance := 28.0
@@ -863,12 +864,17 @@ func _select_at(point: Vector2, additive: bool = false) -> void:
 				distance = candidate
 				nearest = i
 	if nearest >= 0:
-		if additive:
+		if toggle:
+			if selected_squads.has(nearest):
+				selected_squads.erase(nearest)
+			else:
+				selected_squads.append(nearest)
+		elif additive:
 			if not selected_squads.has(nearest):
 				selected_squads.append(nearest)
 		else:
 			selected_squads = [nearest]
-	elif not additive:
+	elif not additive and not toggle:
 		selected_squads.clear()
 
 
@@ -888,7 +894,7 @@ func _enemy_squad_at(point: Vector2, team: int) -> int:
 	return nearest
 
 
-func _select_rectangle(screen_a: Vector2, screen_b: Vector2, additive: bool = false) -> void:
+func _select_rectangle(screen_a: Vector2, screen_b: Vector2, additive: bool = false, toggle: bool = false) -> void:
 	active_control_group = 0
 	var selection := Rect2(screen_a, screen_b - screen_a).abs()
 	var found: Array[int] = []
@@ -899,7 +905,13 @@ func _select_rectangle(screen_a: Vector2, screen_b: Vector2, additive: bool = fa
 			if unit.alive and selection.has_point(_world_to_screen(unit.pos)):
 				found.append(i)
 				break
-	if additive:
+	if toggle:
+		for squad_index in found:
+			if selected_squads.has(squad_index):
+				selected_squads.erase(squad_index)
+			else:
+				selected_squads.append(squad_index)
+	elif additive:
 		for squad_index in found:
 			if not selected_squads.has(squad_index):
 				selected_squads.append(squad_index)
