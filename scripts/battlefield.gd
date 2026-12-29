@@ -4,6 +4,7 @@ const MAP_SIZE := Vector2(2000.0, 1600.0)
 const MAP_BOUNDS := Vector2(1800.0, 900.0)
 const MINIMAP_RECT := Rect2(1080.0, 560.0, 180.0, 100.0)
 const SCENARIO_PATH := "res://data/first_battle.json"
+const BLEEDOUT_SECONDS := 18.0
 const PLAYER := 0
 const ENEMY := 1
 const CLONE_COLOR := Color("#78c9db")
@@ -330,7 +331,7 @@ func _process(delta: float) -> void:
 					if target.hp <= 0.0:
 						target.hp = 1.0
 						target.wounded = true
-						target.bleedout = 18.0
+						target.bleedout = BLEEDOUT_SECONDS
 			else:
 				var destination := _formation_point(squad, ui)
 				if unit.suppression > 0.48:
@@ -1008,6 +1009,9 @@ func _draw() -> void:
 				draw_circle(unit.pos, 6.0, Color("#c39b57"))
 				draw_line(unit.pos + Vector2(-4, -4), unit.pos + Vector2(4, 4), Color("#f0d286"), 2.0)
 				draw_line(unit.pos + Vector2(4, -4), unit.pos + Vector2(-4, 4), Color("#f0d286"), 2.0)
+				var bleedout_ratio := clampf(unit.bleedout / BLEEDOUT_SECONDS, 0.0, 1.0)
+				draw_rect(Rect2(unit.pos + Vector2(-8, 8), Vector2(16, 2)), Color("#1b2428"))
+				draw_rect(Rect2(unit.pos + Vector2(-8, 8), Vector2(16.0 * bleedout_ratio, 2)), Color("#f0b34a"))
 				continue
 			if selected_squads.has(i):
 				draw_arc(unit.pos, 10.0, 0, TAU, 28, Color(0.96, 0.9, 0.55, 0.78), 1.5)
