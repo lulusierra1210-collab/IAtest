@@ -154,11 +154,11 @@ Effectif : 4 soldats.
 #### Comportement et rôle tactique
 - Peuvent réparer les véhicules républicains endommagés.
 - Peuvent réparer les armes lourdes et équipements lourds déployés sur le terrain.
-- Peuvent creuser des tranchées plus rapidement que les autres unités terrestres.
+- Peuvent creuser des tranchées nettement plus rapidement que les autres unités terrestres.
 - Sont capables de se défendre à courte et moyenne portée, mais leur fonction principale reste le soutien technique.
 - Leur présence permet de maintenir les véhicules et les positions défensives opérationnels plus longtemps.
 
-Les outils exacts, les limites de réparation, les temps nécessaires, les matériaux consommés et les caractéristiques détaillées des tranchées restent à définir. Aucun équipement ou coût supplémentaire n'est fixé à ce stade.
+Toutes les troupes terrestres de la République peuvent creuser des tranchées, conformément au principe de construction de positions de défense inspiré de Defilade. Le génie est spécialisé dans cette tâche et creuse nettement plus vite que les autres unités. Les outils exacts, les limites de réparation, les temps nécessaires, les matériaux consommés et les caractéristiques détaillées des tranchées restent à définir. Aucun équipement ou coût supplémentaire n'est fixé à ce stade.
 
 ### Mécaniques communes à prototyper
 1. Sélection et commande d'une escouade ou équipe.
@@ -171,6 +171,7 @@ Les outils exacts, les limites de réparation, les temps nécessaires, les maté
 8. Ordres de progression, maintien de position, couverture et repli.
 9. Coordination entre éléments d'une escouade : progression sous couverture et appui lourd.
 10. Capacités spéciales : tirs de roquettes sur cibles terrestres/aériennes, saut au jetpack des ARC et observation de reconnaissance.
+11. Creusement de tranchées par toutes les troupes terrestres, avec une efficacité nettement supérieure pour l'équipe de génie.
 
 ### Échelle initiale de test
 - Commencer par une escouade standard complète de 10 clones.
