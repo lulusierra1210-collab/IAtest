@@ -646,7 +646,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			for squad_index in selected_squads:
 				if squad_index >= 0 and squad_index < squads.size():
 					var formation_offset := Vector2(0, selected_squads.find(squad_index) * 55.0)
-					if enemy_target >= 0:
+					if enemy_target >= 0 and not event.shift_pressed:
 						squads[squad_index].target_squad = enemy_target
 						squads[squad_index].target_offset = formation_offset
 						squads[squad_index].order = _squad_center(squads[enemy_target]) + formation_offset
