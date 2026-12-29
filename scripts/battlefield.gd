@@ -98,7 +98,7 @@ func _load_default_scenario() -> void:
 	objective_capture_radius = 135.0
 	objective_hold_seconds = 20.0
 	_add_squad(PLAYER, Vector2(180, 280), "Clones — ligne", 10, "rifle")
-	_add_squad(PLAYER, Vector2(180, 455), "Clones — appui", 8, "heavy")
+	_add_squad(PLAYER, Vector2(180, 455), "Clones — appui", 8, "heavy", ["leader", "heavy", "heavy", "heavy", "heavy", "heavy", "heavy", "heavy"])
 	_add_squad(ENEMY, Vector2(1090, 280), "Droids — ligne", 10, "rifle")
 	_add_squad(ENEMY, Vector2(1090, 455), "Droids — appui", 8, "heavy")
 
