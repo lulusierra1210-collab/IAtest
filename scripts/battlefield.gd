@@ -56,6 +56,7 @@ func _add_squad(team: int, center: Vector2, label: String, count: int, role: Str
 			"pos": center + Vector2(col * 17.0 - 34.0, row * 22.0 - 11.0),
 			"hp": 100.0, "suppression": 0.0, "cooldown": randf_range(0.1, 0.8),
 			"role": soldier_role, "fireteam": i % 2, "ammo": magazine, "max_ammo": magazine, "reload": 0.0, "alive": true,
+		"wounded": false, "bleedout": 0.0,
 		})
 	var opening_order := OBJECTIVE_POSITION if team == ENEMY else center
 	if team == ENEMY:
@@ -96,7 +97,7 @@ func _process(delta: float) -> void:
 					squad.command = "attack_move"
 					squad.has_order = false
 			else:
-				var remaining_ratio := float(_living_count(squad)) / float(maxi(1, squad.units.size()))
+				var remaining_ratio := float(_active_count(squad)) / float(maxi(1, squad.units.size()))
 				if remaining_ratio <= 0.4 or _average_suppression(squad) >= 0.68:
 					squad.ai_state = "retreat"
 					squad.retreat_timer = 4.5
@@ -127,6 +128,14 @@ func _process(delta: float) -> void:
 			var unit: Dictionary = squad.units[ui]
 			if not unit.alive:
 				continue
+			if unit.wounded:
+				unit.bleedout -= delta
+				if unit.bleedout <= 0.0:
+					unit.alive = false
+					unit.wounded = false
+					_check_victory()
+				squad.units[ui] = unit
+				continue
 			unit.suppression = maxf(0.0, unit.suppression - delta * 0.09)
 			unit.cooldown -= delta
 			if unit.max_ammo > 0 and unit.reload > 0.0:
@@ -152,8 +161,9 @@ func _process(delta: float) -> void:
 					target.suppression = minf(1.0, target.suppression + (0.28 if unit.role == "heavy" else 0.18))
 					tracers.append({"from": unit.pos, "to": target.pos, "color": CLONE_COLOR if squad.team == PLAYER else DROID_COLOR, "ttl": 0.12})
 					if target.hp <= 0.0:
-						target.alive = false
-						_check_victory()
+						target.hp = 1.0
+						target.wounded = true
+						target.bleedout = 18.0
 			else:
 				var destination := _formation_point(squad, ui)
 				if unit.suppression > 0.48:
@@ -206,7 +216,12 @@ func _process_medic(squad_index: int, unit_index: int, squad: Dictionary, medic:
 	if not patient.is_empty() and medic.pos.distance_to(patient.pos) < 210.0:
 		var patient_distance: float = medic.pos.distance_to(patient.pos)
 		if patient_distance < 34.0:
-			patient.hp = minf(100.0, patient.hp + 16.0 * delta)
+			if patient.wounded:
+				patient.wounded = false
+				patient.bleedout = 0.0
+				patient.hp = 45.0
+			else:
+				patient.hp = minf(100.0, patient.hp + 16.0 * delta)
 			medic.suppression = maxf(0.0, medic.suppression - delta * 0.16)
 			return
 		destination = patient.pos
@@ -221,7 +236,7 @@ func _nearest_wounded_ally(squad_index: int, from: Vector2) -> Dictionary:
 	var best: Dictionary = {}
 	var best_distance := INF
 	for unit in squads[squad_index].units:
-		if not unit.alive or unit.hp >= 99.0 or unit.role == "medic":
+		if not unit.alive or (not unit.wounded and unit.hp >= 99.0) or unit.role == "medic":
 			continue
 		var distance: float = from.distance_to(unit.pos)
 		if distance < best_distance:
@@ -301,7 +316,7 @@ func _nearest_enemy_unit(from: Vector2, team: int) -> Dictionary:
 		if squad.team == team:
 			continue
 		for unit in squad.units:
-			if not unit.alive:
+			if not unit.alive or unit.wounded:
 				continue
 			var distance: float = from.distance_to(unit.pos)
 			if distance < best_distance:
@@ -317,10 +332,10 @@ func _visible_enemy_squad(index: int) -> int:
 		if squads[i].team == squads[index].team or _living_count(squads[i]) == 0:
 			continue
 		for observer in squads[index].units:
-			if not observer.alive:
+			if not observer.alive or observer.wounded:
 				continue
 			for target in squads[i].units:
-				if not target.alive:
+				if not target.alive or target.wounded:
 					continue
 				var distance: float = observer.pos.distance_to(target.pos)
 				if distance <= 430.0 and distance < best_distance and _has_line_of_sight(observer.pos, target.pos):
@@ -333,7 +348,7 @@ func _average_suppression(squad: Dictionary) -> float:
 	var total := 0.0
 	var count := 0
 	for unit in squad.units:
-		if unit.alive:
+		if unit.alive and not unit.wounded:
 			total += unit.suppression
 			count += 1
 	return total / maxf(1.0, float(count))
@@ -343,9 +358,14 @@ func _squad_center(squad: Dictionary) -> Vector2:
 	var sum := Vector2.ZERO
 	var count := 0
 	for unit in squad.units:
-		if unit.alive:
+		if unit.alive and not unit.wounded:
 			sum += unit.pos
 			count += 1
+	if count == 0:
+		for unit in squad.units:
+			if unit.alive:
+				sum += unit.pos
+				count += 1
 	return sum / maxf(1.0, float(count))
 
 
@@ -353,6 +373,22 @@ func _living_count(squad: Dictionary) -> int:
 	var count := 0
 	for unit in squad.units:
 		if unit.alive:
+			count += 1
+	return count
+
+
+func _active_count(squad: Dictionary) -> int:
+	var count := 0
+	for unit in squad.units:
+		if unit.alive and not unit.wounded:
+			count += 1
+	return count
+
+
+func _wounded_count(squad: Dictionary) -> int:
+	var count := 0
+	for unit in squad.units:
+		if unit.alive and unit.wounded:
 			count += 1
 	return count
 
@@ -375,7 +411,7 @@ func _update_objective(delta: float) -> void:
 	var nearby := [0, 0]
 	for squad in squads:
 		for unit in squad.units:
-			if unit.alive and unit.pos.distance_to(OBJECTIVE_POSITION) <= 135.0:
+			if unit.alive and not unit.wounded and unit.pos.distance_to(OBJECTIVE_POSITION) <= 135.0:
 				nearby[squad.team] += 1
 	if nearby[PLAYER] > 0 and nearby[ENEMY] > 0:
 		objective_hold_time = 0.0
@@ -576,6 +612,11 @@ func _draw() -> void:
 				# Downed soldiers remain visible as battlefield state.
 				draw_circle(unit.pos, 5.0, Color("#453b3b"))
 				continue
+			if unit.wounded:
+				draw_circle(unit.pos, 6.0, Color("#c39b57"))
+				draw_line(unit.pos + Vector2(-4, -4), unit.pos + Vector2(4, 4), Color("#f0d286"), 2.0)
+				draw_line(unit.pos + Vector2(4, -4), unit.pos + Vector2(-4, 4), Color("#f0d286"), 2.0)
+				continue
 			if selected_squads.has(i):
 				draw_arc(unit.pos, 10.0, 0, TAU, 28, Color(0.96, 0.9, 0.55, 0.78), 1.5)
 			draw_circle(unit.pos, 6.0, color.darkened(0.35))
@@ -600,6 +641,7 @@ func _draw() -> void:
 		var selected_label := current.name + "  |  " + str(_living_count(current)) + "/" + str(current.units.size()) + " soldats"
 		if selected_squads.size() > 1:
 			selected_label += "  |  " + str(selected_squads.size()) + " escouades sélectionnées"
+		selected_label += "   ·   blessés " + str(_wounded_count(current))
 		draw_string(font, Vector2(24, 35), selected_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#edf1e8"))
 		draw_string(font, Vector2(24, 58), "Clic droit : déplacer / engager", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#b9c9c5"))
 		draw_string(font, Vector2(24, 79), _role_summary(current), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c7d7d0"))
@@ -699,7 +741,7 @@ func _role_summary(squad: Dictionary) -> String:
 
 
 func _readiness(squad: Dictionary) -> int:
-	var survivor_ratio := float(_living_count(squad)) / float(maxi(1, squad.units.size()))
+	var survivor_ratio := float(_active_count(squad)) / float(maxi(1, squad.units.size()))
 	var morale_factor := 1.0 - _average_suppression(squad) * 0.5
 	return roundi(clampf(survivor_ratio * morale_factor * 100.0, 0.0, 100.0))
 
