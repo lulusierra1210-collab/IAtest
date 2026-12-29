@@ -67,6 +67,8 @@ func _start_scenario(scenario_index: int) -> void:
 	selected_squads.clear()
 	control_groups.clear()
 	tracers.clear()
+	is_selecting = false
+	is_panning = false
 	objective_owner = -1
 	objective_capturing_team = -1
 	objective_contested = false
