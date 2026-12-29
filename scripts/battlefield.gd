@@ -10,13 +10,13 @@ const DROID_COLOR := Color("#d58361")
 var squads: Array[Dictionary] = []
 var cover: Array[Rect2] = []
 var selected_squads: Array[int] = [0]
+var tracers: Array[Dictionary] = []
 var camera_offset := Vector2.ZERO
 var camera_zoom := 1.0
 var drag_origin := Vector2.ZERO
 var drag_current := Vector2.ZERO
 var is_selecting := false
 var is_panning := false
-var next_shot := 0.0
 var elapsed := 0.0
 var battle_over := false
 var result_text := ""
@@ -80,7 +80,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 		return
 	elapsed += delta
-	next_shot -= delta
+	_update_tracers(delta)
 	_update_objective(delta)
 	for si in range(squads.size()):
 		var squad: Dictionary = squads[si]
@@ -134,6 +134,7 @@ func _process(delta: float) -> void:
 					var distance := unit.pos.distance_to(target.pos)
 					target.hp -= _weapon_damage(unit.role, distance)
 					target.suppression = minf(1.0, target.suppression + (0.28 if unit.role == "heavy" else 0.18))
+					tracers.append({"from": unit.pos, "to": target.pos, "color": CLONE_COLOR if squad.team == PLAYER else DROID_COLOR, "ttl": 0.12})
 					if target.hp <= 0.0:
 						target.alive = false
 						_check_victory()
@@ -385,6 +386,13 @@ func _update_objective(delta: float) -> void:
 		objective_capturing_team = -1
 
 
+func _update_tracers(delta: float) -> void:
+	for i in range(tracers.size() - 1, -1, -1):
+		tracers[i].ttl -= delta
+		if tracers[i].ttl <= 0.0:
+			tracers.remove_at(i)
+
+
 func _objective_status() -> String:
 	if objective_owner >= 0:
 		var owner_name := "République" if objective_owner == PLAYER else "Droïdes"
@@ -548,6 +556,12 @@ func _draw() -> void:
 			draw_circle(unit.pos, 4.0, unit_color)
 			if unit.suppression > 0.4:
 				draw_arc(unit.pos, 9.0, -PI, PI * unit.suppression, 20, Color("#f0cf69"), 2.0)
+			var health_ratio := clampf(unit.hp / 100.0, 0.0, 1.0)
+			if health_ratio < 0.99:
+				draw_rect(Rect2(unit.pos + Vector2(-8, 10), Vector2(16, 3)), Color("#1b2428"))
+				draw_rect(Rect2(unit.pos + Vector2(-8, 10), Vector2(16.0 * health_ratio, 3)), Color(1.0 - health_ratio, health_ratio, 0.18))
+	for tracer in tracers:
+		draw_line(tracer.from, tracer.to, Color(tracer.color, clampf(tracer.ttl / 0.12, 0.0, 1.0)), 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if not selected_squads.is_empty():
 		var current: Dictionary = squads[selected_squads[0]]
