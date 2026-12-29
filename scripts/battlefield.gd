@@ -43,6 +43,7 @@ var objective_hold_time := 0.0
 var objective_position := Vector2(650.0, 370.0)
 var objective_capture_radius := 135.0
 var objective_hold_seconds := 20.0
+var scenario_title := "Relais de Kestrel"
 
 
 func _ready() -> void:
@@ -54,6 +55,7 @@ func _ready() -> void:
 
 func _load_default_scenario() -> void:
 	squads.clear()
+	scenario_title = "Relais de Kestrel"
 	cover = [
 		Rect2(290, 190, 130, 32), Rect2(500, 370, 150, 34),
 		Rect2(760, 190, 120, 34), Rect2(990, 400, 145, 32),
@@ -85,6 +87,7 @@ func _load_scenario() -> bool:
 	squads.clear()
 	var objective_value: Variant = parsed.get("objective", {"x": 650.0, "y": 370.0})
 	var objective: Dictionary = objective_value if objective_value is Dictionary else {"x": 650.0, "y": 370.0}
+	scenario_title = str(parsed.get("title", "Mission tactique"))
 	objective_position = Vector2(float(objective.get("x", 650.0)), float(objective.get("y", 370.0)))
 	objective_capture_radius = maxf(40.0, float(objective.get("capture_radius", 135.0)))
 	objective_hold_seconds = maxf(1.0, float(objective.get("hold_seconds", 20.0)))
@@ -886,6 +889,7 @@ func _draw() -> void:
 	for tracer in tracers:
 		draw_line(tracer.from, tracer.to, Color(tracer.color, clampf(tracer.ttl / 0.12, 0.0, 1.0)), 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_string(font, Vector2(440, 23), scenario_title, HORIZONTAL_ALIGNMENT_CENTER, 400, 16, Color("#edf1e8"))
 	if not selected_squads.is_empty():
 		var current: Dictionary = squads[selected_squads[0]]
 		var center := _squad_center(current)
