@@ -1,5 +1,6 @@
 {
   "title": "Plateau de Kestos",
+  "enemy_damage_multiplier": 1.2,
   "objective": {
     "name": "Relais avancé",
     "x": 1000.0,
