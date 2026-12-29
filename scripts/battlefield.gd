@@ -185,6 +185,7 @@ func _add_squad(team: int, center: Vector2, label: String, count: int, role: Str
 		var magazine := _magazine_size(soldier_role)
 		soldiers.append({
 			"pos": center + Vector2(col * 17.0 - 34.0, row * 22.0 - 11.0),
+		"facing": (objective_position - center).normalized(),
 			"hp": 100.0, "suppression": 0.0, "cooldown": randf_range(0.1, 0.8),
 			"role": soldier_role, "fireteam": i % 2, "ammo": magazine, "max_ammo": magazine, "reload": 0.0, "alive": true,
 			"wounded": false, "bleedout": 0.0,
@@ -296,6 +297,8 @@ func _process(delta: float) -> void:
 				squad.units[ui] = unit
 				continue
 			var target := _nearest_visible_enemy(unit.pos, squad.team, int(squad.get("target_squad", -1)))
+			if not target.is_empty():
+				unit.facing = (target.pos - unit.pos).normalized()
 			var target_range := _weapon_range(unit.role)
 			var in_range := target.size() > 0 and unit.pos.distance_to(target.pos) <= target_range and _has_line_of_sight(unit.pos, target.pos)
 			var bounding_unit_advances := bounding_active and unit.fireteam == squad.bound_team
@@ -318,6 +321,9 @@ func _process(delta: float) -> void:
 					var threat_position := threat.pos if not threat.is_empty() else unit.pos + Vector2(100, 0)
 					destination = _cover_position(unit.pos, destination, threat_position)
 				destination = _navigation_waypoint(unit.pos, destination)
+				var movement_direction := destination - unit.pos
+				if movement_direction.length_squared() > 0.01:
+					unit.facing = movement_direction.normalized()
 				var speed := 58.0 * (1.0 - unit.suppression * 0.55)
 				unit.pos = _clamp_world_position(unit.pos.move_toward(destination, speed * delta))
 			squad.units[ui] = unit
@@ -981,6 +987,8 @@ func _draw() -> void:
 			elif unit.role == "heavy":
 				unit_color = Color("#eed27b") if squad.team == PLAYER else Color("#e9a47b")
 			draw_circle(unit.pos, 4.0, unit_color)
+			var facing: Vector2 = unit.get("facing", Vector2.RIGHT)
+			draw_line(unit.pos, unit.pos + facing * 10.0, Color("#d7e1df", 0.78), 1.4)
 			if unit.role == "leader":
 				var commander_orange := Color("#f28a3b") if squad.team == PLAYER else Color("#c96d3d")
 				draw_line(unit.pos + Vector2(0.0, -3.0), unit.pos + Vector2(0.0, 3.0), commander_orange, 1.6)
