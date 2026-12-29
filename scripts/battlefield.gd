@@ -54,11 +54,14 @@ func _ready() -> void:
 		_load_default_scenario()
 	var first_player_squad := _player_squad_index(0)
 	selected_squads = [first_player_squad] if first_player_squad >= 0 else []
-	var second_player_squad := _player_squad_index(1)
-	if first_player_squad >= 0:
-		control_groups[1] = [first_player_squad]
-	if second_player_squad >= 0:
-		control_groups[2] = [second_player_squad]
+	var default_group_number := 1
+	for squad_index in range(squads.size()):
+		if squads[squad_index].team != PLAYER:
+			continue
+		control_groups[default_group_number] = [squad_index]
+		default_group_number += 1
+		if default_group_number > 4:
+			break
 
 
 func _player_squad_index(ordinal: int) -> int:
@@ -754,18 +757,22 @@ func _unhandled_input(event: InputEvent) -> void:
 			camera_offset -= event.relative / camera_zoom
 			_clamp_camera()
 	elif event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_1:
+		var group_number := 0
+		match event.keycode:
+			KEY_1:
+				group_number = 1
+			KEY_2:
+				group_number = 2
+			KEY_3:
+				group_number = 3
+			KEY_4:
+				group_number = 4
+		if group_number > 0:
 			if event.ctrl_pressed:
 				if not selected_squads.is_empty():
-					control_groups[1] = selected_squads.duplicate()
+					control_groups[group_number] = selected_squads.duplicate()
 			else:
-				_recall_control_group(1)
-		elif event.keycode == KEY_2:
-			if event.ctrl_pressed:
-				if not selected_squads.is_empty():
-					control_groups[2] = selected_squads.duplicate()
-			else:
-				_recall_control_group(2)
+				_recall_control_group(group_number)
 		elif event.keycode == KEY_F and not selected_squads.is_empty():
 			var focus_center := _selected_squads_center()
 			camera_offset = _world_to_projected(focus_center) - get_viewport_rect().size / (2.0 * camera_zoom)
@@ -1007,7 +1014,7 @@ func _draw() -> void:
 				draw_arc(waypoint_point, 6.0, 0, TAU, 16, Color("#d9e3a0"), 1.0)
 				previous_point = waypoint_point
 	draw_rect(Rect2(0, 674, 1280, 46), Color(0.04, 0.06, 0.07, 0.9))
-	draw_string(font, Vector2(22, 702), "1 / 2 : groupe   Ctrl + 1 / 2 : mémoriser   Glisser : sélection   Clic droit : ordre   Maj + clic droit : waypoint   C : formation   H : tenir   T : repli   G : feu   Espace : pause   V : vitesse   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#dce4df"))
+	draw_string(font, Vector2(22, 702), "1–4 : groupe   Ctrl + 1–4 : mémoriser   Glisser : sélection   Clic droit : ordre   Maj + clic droit : waypoint   C : formation   H : tenir   T : repli   G : feu   Espace : pause   V : vitesse   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 35), _objective_status(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 16, objective_color)
 	draw_string(font, Vector2(1000, 58), "PAUSE" if paused else "Vitesse " + str(int(simulation_speed)) + "x", HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 79), _battle_time_text(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
