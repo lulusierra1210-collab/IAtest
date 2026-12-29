@@ -200,7 +200,10 @@ func _process(delta: float) -> void:
 					_check_victory()
 				squad.units[ui] = unit
 				continue
-			unit.suppression = maxf(0.0, unit.suppression - delta * 0.09)
+			var suppression_recovery := 0.09
+			if _has_nearby_leader(squad, unit.pos):
+				suppression_recovery += 0.05
+			unit.suppression = maxf(0.0, unit.suppression - delta * suppression_recovery)
 			unit.cooldown -= delta
 			if unit.max_ammo > 0 and unit.reload > 0.0:
 				unit.reload = maxf(0.0, unit.reload - delta)
@@ -257,6 +260,13 @@ func _weapon_damage(role: String, distance: float) -> float:
 
 func _profile(role: String) -> Dictionary:
 	return unit_profiles.get(role, unit_profiles["rifle"])
+
+
+func _has_nearby_leader(squad: Dictionary, position: Vector2) -> bool:
+	for unit in squad.units:
+		if unit.alive and not unit.wounded and unit.role == "leader" and position.distance_to(unit.pos) <= 150.0:
+			return true
+	return false
 
 
 func _load_unit_profiles() -> void:
@@ -754,7 +764,9 @@ func _draw() -> void:
 				draw_arc(unit.pos, 10.0, 0, TAU, 28, Color(0.96, 0.9, 0.55, 0.78), 1.5)
 			draw_circle(unit.pos, 6.0, color.darkened(0.35))
 			var unit_color := color
-			if unit.role == "medic":
+			if unit.role == "leader":
+				unit_color = Color("#f1df93") if squad.team == PLAYER else Color("#e9b276")
+			elif unit.role == "medic":
 				unit_color = Color("#98d7a2") if squad.team == PLAYER else Color("#c7a19a")
 			elif unit.role == "heavy":
 				unit_color = Color("#eed27b") if squad.team == PLAYER else Color("#e9a47b")
