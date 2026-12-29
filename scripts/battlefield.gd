@@ -577,6 +577,28 @@ func _objective_status() -> String:
 	return "Poste de contrôle : neutre"
 
 
+func _battle_time_text() -> String:
+	var total_seconds := int(elapsed)
+	var minutes_text := str(floori(float(total_seconds) / 60.0))
+	var seconds_text := str(total_seconds % 60)
+	if minutes_text.length() < 2:
+		minutes_text = "0" + minutes_text
+	if seconds_text.length() < 2:
+		seconds_text = "0" + seconds_text
+	return "Temps " + minutes_text + ":" + seconds_text
+
+
+func _battle_survivor_text() -> String:
+	var player_survivors := 0
+	var enemy_survivors := 0
+	for squad in squads:
+		if squad.team == PLAYER:
+			player_survivors += _living_count(squad)
+		else:
+			enemy_survivors += _living_count(squad)
+	return "Clones restants : " + str(player_survivors) + "   ·   Droïdes restants : " + str(enemy_survivors)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -835,6 +857,7 @@ func _draw() -> void:
 	draw_string(font, Vector2(22, 702), "1 / 2 : escouade   Glisser : sélection   Clic droit : ordre   Maj + clic droit : waypoint   C : formation   H : tenir   T : repli   G : feu   Espace : pause   V : vitesse   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 35), _objective_status(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 16, objective_color)
 	draw_string(font, Vector2(1000, 58), "PAUSE" if paused else "Vitesse " + str(int(simulation_speed)) + "x", HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
+	draw_string(font, Vector2(1000, 79), _battle_time_text(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
 	_draw_minimap()
 	if is_selecting and drag_origin.distance_to(drag_current) > 4.0:
 		draw_rect(Rect2(drag_origin, drag_current - drag_origin).abs(), Color(0.6, 0.85, 0.8, 0.12), true)
@@ -842,7 +865,8 @@ func _draw() -> void:
 	if battle_over:
 		draw_rect(Rect2(0, 0, 1280, 720), Color(0.02, 0.03, 0.04, 0.55))
 		draw_string(font, Vector2(0, 355), result_text, HORIZONTAL_ALIGNMENT_CENTER, 1280, 30, Color.WHITE)
-		draw_string(font, Vector2(0, 389), "Appuie sur R pour rejouer", HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
+		draw_string(font, Vector2(0, 389), _battle_time_text() + "   ·   " + _battle_survivor_text(), HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
+		draw_string(font, Vector2(0, 419), "Appuie sur R pour rejouer", HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
 
 
 func _world_to_screen(point: Vector2) -> Vector2:
