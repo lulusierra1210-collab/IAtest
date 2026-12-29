@@ -350,6 +350,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			selected_squads = [0]
 		elif event.keycode == KEY_2:
 			selected_squads = [1]
+		elif event.keycode == KEY_F and not selected_squads.is_empty():
+			var focus_center := _squad_center(squads[selected_squads[0]])
+			camera_offset = focus_center - get_viewport_rect().size / (2.0 * camera_zoom)
+			_clamp_camera()
 		elif event.keycode == KEY_R:
 			get_tree().reload_current_scene()
 	queue_redraw()
@@ -445,6 +449,7 @@ func _draw() -> void:
 			selected_label += "  |  " + str(selected_squads.size()) + " escouades sélectionnées"
 		draw_string(font, Vector2(24, 35), selected_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#edf1e8"))
 		draw_string(font, Vector2(24, 58), "Clic droit : déplacer / engager", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#b9c9c5"))
+		draw_string(font, Vector2(24, 79), _role_summary(current), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c7d7d0"))
 		for squad_index in selected_squads:
 			var selected: Dictionary = squads[squad_index]
 			if selected.has_order:
@@ -453,7 +458,7 @@ func _draw() -> void:
 				draw_line(squad_center, order_point, Color(0.7, 0.85, 0.6, 0.35), 1.0)
 				draw_arc(order_point, 9.0, 0, TAU, 20, Color("#d9e3a0"), 1.5)
 	draw_rect(Rect2(0, 674, 1280, 46), Color(0.04, 0.06, 0.07, 0.9))
-	draw_string(font, Vector2(22, 702), "1 / 2 : escouade     Glisser : sélectionner plusieurs     Clic droit : ordre     Molette : zoom     Milieu / WASD : caméra     R : rejouer", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#dce4df"))
+	draw_string(font, Vector2(22, 702), "1 / 2 : escouade     Glisser : multi-sélection     Clic droit : ordre     Molette : zoom     Milieu / WASD : caméra     F : recentrer     R : rejouer", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#dce4df"))
 	if is_selecting and drag_origin.distance_to(drag_current) > 4.0:
 		draw_rect(Rect2(drag_origin, drag_current - drag_origin).abs(), Color(0.6, 0.85, 0.8, 0.12), true)
 		draw_rect(Rect2(drag_origin, drag_current - drag_origin).abs(), Color("#9ad7d0"), false, 1.0)
@@ -465,3 +470,16 @@ func _draw() -> void:
 
 func _world_to_screen(point: Vector2) -> Vector2:
 	return (point - camera_offset) * camera_zoom
+
+
+func _role_summary(squad: Dictionary) -> String:
+	var counts := {}
+	for unit in squad.units:
+		if unit.alive:
+			counts[unit.role] = counts.get(unit.role, 0) + 1
+	var labels := {"leader": "chef", "medic": "médecin", "long": "longue portée", "short": "courte portée", "rifle": "fusiliers", "heavy": "appui lourd"}
+	var summary: Array[String] = []
+	for role in ["leader", "medic", "long", "short", "rifle", "heavy"]:
+		if counts.has(role):
+			summary.append(labels[role] + " " + str(counts[role]))
+	return "   ·   ".join(summary)
