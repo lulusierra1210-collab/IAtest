@@ -1,6 +1,8 @@
 extends Node2D
 
 const MAP_SIZE := Vector2(2000.0, 1600.0)
+const MAP_BOUNDS := Vector2(1800.0, 900.0)
+const MINIMAP_RECT := Rect2(1080.0, 560.0, 180.0, 100.0)
 const OBJECTIVE_POSITION := Vector2(650.0, 370.0)
 const PLAYER := 0
 const ENEMY := 1
@@ -417,6 +419,11 @@ func _objective_status() -> String:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
+			if MINIMAP_RECT.has_point(event.position):
+				camera_offset = _minimap_to_projected(event.position) - get_viewport_rect().size / (2.0 * camera_zoom)
+				_clamp_camera()
+				queue_redraw()
+				return
 			drag_origin = event.position
 			drag_current = event.position
 			is_selecting = true
@@ -492,8 +499,7 @@ func _zoom_at(point: Vector2, factor: float) -> void:
 
 func _clamp_camera() -> void:
 	var viewport_size := get_viewport_rect().size
-	var map_bounds := Vector2((MAP_SIZE.x + MAP_SIZE.y) * 0.5, (MAP_SIZE.x + MAP_SIZE.y) * 0.25)
-	var maximum := map_bounds - viewport_size / camera_zoom
+	var maximum := MAP_BOUNDS - viewport_size / camera_zoom
 	camera_offset.x = clampf(camera_offset.x, minf(0.0, maximum.x), maxf(0.0, maximum.x))
 	camera_offset.y = clampf(camera_offset.y, minf(0.0, maximum.y), maxf(0.0, maximum.y))
 
@@ -597,6 +603,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 674, 1280, 46), Color(0.04, 0.06, 0.07, 0.9))
 	draw_string(font, Vector2(22, 702), "1 / 2 : escouade   Glisser : sélection   Clic droit : attaque/déplacement   H : tenir   T : repli   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 35), _objective_status(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 16, objective_color)
+	_draw_minimap()
 	if is_selecting and drag_origin.distance_to(drag_current) > 4.0:
 		draw_rect(Rect2(drag_origin, drag_current - drag_origin).abs(), Color(0.6, 0.85, 0.8, 0.12), true)
 		draw_rect(Rect2(drag_origin, drag_current - drag_origin).abs(), Color("#9ad7d0"), false, 1.0)
@@ -617,6 +624,44 @@ func _world_to_projected(point: Vector2) -> Vector2:
 func _world_transform() -> Transform2D:
 	var origin := (Vector2(MAP_SIZE.y * 0.5, 0.0) - camera_offset) * camera_zoom
 	return Transform2D(Vector2(0.5, 0.25) * camera_zoom, Vector2(-0.5, 0.25) * camera_zoom, origin)
+
+
+func _draw_minimap() -> void:
+	draw_rect(MINIMAP_RECT, Color("#101719", 0.92))
+	var corners := [
+		Vector2(MAP_SIZE.y * 0.5, 0.0),
+		Vector2(MAP_BOUNDS.x, MAP_SIZE.x * 0.25),
+		Vector2(MAP_SIZE.x * 0.5, MAP_BOUNDS.y),
+		Vector2(0.0, MAP_SIZE.y * 0.25),
+	]
+	var polygon := PackedVector2Array()
+	for point in corners:
+		polygon.append(_projected_to_minimap(point))
+	draw_colored_polygon(polygon, Color("#39464a"))
+	for rect in cover:
+		var center := _projected_to_minimap(_world_to_projected(rect.get_center()))
+		draw_rect(Rect2(center - Vector2(2, 2), Vector2(4, 4)), Color("#87917b"))
+	for squad in squads:
+		if _living_count(squad) == 0:
+			continue
+		var dot := _projected_to_minimap(_world_to_projected(_squad_center(squad)))
+		var color := CLONE_COLOR if squad.team == PLAYER else DROID_COLOR
+		draw_circle(dot, 3.0, color)
+	var objective_dot := _projected_to_minimap(_world_to_projected(OBJECTIVE_POSITION))
+	draw_circle(objective_dot, 4.0, Color("#f0e5a5"))
+	var viewport_origin := _projected_to_minimap(camera_offset)
+	var viewport_size := get_viewport_rect().size / camera_zoom * Vector2(MINIMAP_RECT.size.x / MAP_BOUNDS.x, MINIMAP_RECT.size.y / MAP_BOUNDS.y)
+	draw_rect(Rect2(viewport_origin, viewport_size), Color("#dce4df", 0.75), false, 1.0)
+	draw_rect(MINIMAP_RECT, Color("#dce4df", 0.7), false, 1.0)
+
+
+func _projected_to_minimap(projected: Vector2) -> Vector2:
+	return MINIMAP_RECT.position + Vector2(projected.x / MAP_BOUNDS.x * MINIMAP_RECT.size.x, projected.y / MAP_BOUNDS.y * MINIMAP_RECT.size.y)
+
+
+func _minimap_to_projected(point: Vector2) -> Vector2:
+	var uv := (point - MINIMAP_RECT.position) / MINIMAP_RECT.size
+	return Vector2(uv.x * MAP_BOUNDS.x, uv.y * MAP_BOUNDS.y)
 
 
 func _role_summary(squad: Dictionary) -> String:
