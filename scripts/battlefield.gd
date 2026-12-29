@@ -556,7 +556,7 @@ func _check_victory() -> void:
 				enemy_alive = true
 	if not enemy_alive or not player_alive:
 		battle_over = true
-		result_text = "Victoire de la République" if player_alive else "La République a perdu le terrain"
+		result_text = "Victoire de la République — droïdes neutralisés" if player_alive else "Défaite de la République — escouades neutralisées"
 
 
 func _update_objective(delta: float) -> void:
@@ -578,7 +578,7 @@ func _update_objective(delta: float) -> void:
 		objective_hold_time += delta
 		if objective_hold_time >= objective_hold_seconds:
 			battle_over = true
-			result_text = "Victoire de la République" if team == PLAYER else "Les droïdes ont pris le terrain"
+			result_text = "Victoire de la République — poste tenu" if team == PLAYER else "Défaite — les droïdes tiennent le poste"
 		return
 	objective_hold_time = 0.0
 	if objective_capturing_team != team:
