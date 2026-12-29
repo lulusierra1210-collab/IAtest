@@ -53,7 +53,7 @@ La distinction exacte entre les catégories d'armes longues et courtes, ainsi qu
 - Chaque soldat est équipé d'un lance-roquettes.
 - Chaque soldat dispose de 2 roquettes, soit 6 roquettes au total pour l'équipe.
 - Les lance-roquettes peuvent engager des cibles terrestres et aériennes.
-- Référence de dégâts validée pour les roquettes antivéhicules : 1 impact pour un véhicule léger, 2 à 3 pour un véhicule moyen et 3 à 6 pour un véhicule lourd ou très lourd.
+- Référence de dégâts des roquettes antivéhicules : 1 impact pour un véhicule léger ; 2 à 3 pour un véhicule moyen ; 3 à 4 pour un véhicule lourd ou très lourd. Le nombre nécessaire dépend de la zone touchée : un impact à l'arrière, moins protégé, inflige davantage de dégâts. À l'arrière, 2 roquettes suffisent pour un véhicule moyen et 3 pour un véhicule lourd. Les impacts sur les zones mieux protégées nécessitent davantage de roquettes.
 - Les munitions sont suivies individuellement pour chaque soldat.
 - Après épuisement des roquettes, l'équipe doit être réapprovisionnée pour retrouver sa capacité offensive.
 
