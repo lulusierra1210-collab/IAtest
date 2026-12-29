@@ -33,20 +33,20 @@ L'AT-RT doit pouvoir accompagner les troupes, se déplacer plus rapidement qu'el
 
 Le TX-130 doit être capable de combattre efficacement l'infanterie et les véhicules légers à lourds. Ses valeurs de blindage, vitesse, armement détaillé, dégâts et coût restent à définir.
 
-### Référence commune — dégâts des roquettes antivéhicules
+### Dégâts des roquettes selon la direction d'impact
 
-Pour les unités équipées de lance-roquettes, la base de conception est la suivante :
+Les dégâts et la résistance au tir antichar dépendent de la direction d'arrivée de la roquette. Les valeurs ci-dessous indiquent le nombre d'impacts nécessaires pour détruire le véhicule.
 
-| Type de véhicule ciblé | Impacts de roquette nécessaires |
-|---|---:|
-| Véhicule léger — AT-RT | 1 roquette |
-| Véhicule moyen — TX-130 | 2 à 3 roquettes |
-| Véhicule très lourd — AT-TE | 3 à 4 roquettes maximum |
+| Catégorie | De face | De côté | Par l'arrière |
+|---|---:|---:|---:|
+| Léger — AT-RT | 1 | 1 | 1 |
+| Moyen — TX-130 | 3 | 2 | 1 |
+| Très lourd — AT-TE | 4 | 2 à 3 | 2 |
 
-Le nombre de roquettes nécessaires dépend de la zone touchée et de sa protection. L'arrière des véhicules est moins protégé et reçoit davantage de dégâts : 2 roquettes suffisent pour détruire un TX-130 touché à l'arrière, et 3 pour un AT-TE. Les zones mieux protégées nécessitent davantage d'impacts, jusqu'à 3 roquettes pour le TX-130 et 4 pour l'AT-TE.
-
-L'équipe antivéhicule républicaine dispose actuellement de 3 soldats, chacun équipé d'un lance-roquettes et de 2 roquettes, soit 6 roquettes au total pour l'équipe.
-
+- **AT-RT :** blindage très faible ; une seule roquette suffit quelle que soit la direction d'impact.
+- **TX-130 :** blindage moyen ; l'arrière est le point le plus vulnérable, les flancs sont intermédiaires et le blindage frontal est le plus résistant.
+- **AT-TE :** blindage très lourd ; il résiste le mieux aux tirs frontaux, mais son arrière est plus vulnérable. Les flancs présentent une résistance intermédiaire.
+- Les nombres d'impacts sont des seuils de destruction pour la conception initiale. Les dégâts par impact et les éventuelles variations liées aux angles exacts seront précisés lors de l'équilibrage.
 ### Points à définir ultérieurement
 - Vitesse exacte et accélération de chaque véhicule.
 - Résistance, blindage et éventuels points faibles.
