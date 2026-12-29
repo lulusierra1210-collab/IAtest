@@ -1276,7 +1276,12 @@ func _role_summary(squad: Dictionary) -> String:
 func _readiness(squad: Dictionary) -> int:
 	var survivor_ratio := float(_active_count(squad)) / float(maxi(1, squad.units.size()))
 	var morale_factor := 1.0 - _average_suppression(squad) * 0.5
-	return roundi(clampf(survivor_ratio * morale_factor * 100.0, 0.0, 100.0))
+	var leadership_factor := 0.85
+	for unit in squad.units:
+		if unit.alive and not unit.wounded and unit.role == "leader":
+			leadership_factor = 1.0
+			break
+	return roundi(clampf(survivor_ratio * morale_factor * leadership_factor * 100.0, 0.0, 100.0))
 
 
 func _ammo_summary(squad: Dictionary) -> String:
