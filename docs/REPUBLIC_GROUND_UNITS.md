@@ -136,6 +136,30 @@ Effectif : 2 soldats, tous deux tireurs d'élite.
 - Leur faible effectif et leur faible résistance rendent leur protection importante.
 - Leur coût moyen-élevé limite leur nombre et préserve la diversité des compositions d'armée.
 
+### Unité 06 — Équipe de génie de combat
+
+**Positionnement :** unité de soutien technique polyvalente, capable d'appuyer les forces terrestres au combat et d'améliorer rapidement leurs positions défensives.
+
+Effectif : 4 soldats.
+
+| Caractéristique | Définition |
+|---|---|
+| Effectif | 4 soldats |
+| Armement | Armes efficaces à courte et moyenne portée |
+| Réparation | Véhicules et armes lourdes |
+| Fortification | Creusement de tranchées |
+| Vitesse de creusement | Plus rapide que les autres troupes |
+| Rôle | Soutien technique, entretien et aménagement du terrain |
+
+#### Comportement et rôle tactique
+- Peuvent réparer les véhicules républicains endommagés.
+- Peuvent réparer les armes lourdes et équipements lourds déployés sur le terrain.
+- Peuvent creuser des tranchées plus rapidement que les autres unités terrestres.
+- Sont capables de se défendre à courte et moyenne portée, mais leur fonction principale reste le soutien technique.
+- Leur présence permet de maintenir les véhicules et les positions défensives opérationnels plus longtemps.
+
+Les outils exacts, les limites de réparation, les temps nécessaires, les matériaux consommés et les caractéristiques détaillées des tranchées restent à définir. Aucun équipement ou coût supplémentaire n'est fixé à ce stade.
+
 ### Mécaniques communes à prototyper
 1. Sélection et commande d'une escouade ou équipe.
 2. Déplacement avec maintien de la cohésion et gestion des rôles.
