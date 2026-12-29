@@ -984,6 +984,10 @@ func _draw_minimap() -> void:
 		var dot := _projected_to_minimap(_world_to_projected(_squad_center(squad)))
 		var color := CLONE_COLOR if squad.team == PLAYER else DROID_COLOR
 		draw_circle(dot, 3.0, color)
+		for selected_index in selected_squads:
+			if selected_index >= 0 and selected_index < squads.size() and int(squads[selected_index].get("target_squad", -1)) == squads.find(squad):
+				draw_arc(dot, 5.0, 0.0, TAU, 16, Color("#f28a3b"), 1.5)
+				break
 	var objective_dot := _projected_to_minimap(_world_to_projected(objective_position))
 	var objective_dot_color := Color("#f0e5a5")
 	if objective_owner == PLAYER or objective_capturing_team == PLAYER:
