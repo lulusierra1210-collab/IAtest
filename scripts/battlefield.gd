@@ -723,12 +723,16 @@ func _battle_time_text() -> String:
 func _battle_survivor_text() -> String:
 	var player_survivors := 0
 	var enemy_survivors := 0
+	var player_wounded := 0
+	var enemy_wounded := 0
 	for squad in squads:
 		if squad.team == PLAYER:
 			player_survivors += _living_count(squad)
+			player_wounded += _wounded_count(squad)
 		else:
 			enemy_survivors += _living_count(squad)
-	return "Clones restants : " + str(player_survivors) + "   ·   Droïdes restants : " + str(enemy_survivors)
+			enemy_wounded += _wounded_count(squad)
+	return "Clones : " + str(player_survivors) + " (" + str(player_wounded) + " blessés)   ·   Droïdes : " + str(enemy_survivors) + " (" + str(enemy_wounded) + " blessés)"
 
 
 func _unhandled_input(event: InputEvent) -> void:
