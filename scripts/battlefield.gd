@@ -932,7 +932,7 @@ func _draw() -> void:
 			selected_label += "  |  " + str(selected_squads.size()) + " escouades sélectionnées"
 		selected_label += "   ·   blessés " + str(_wounded_count(current))
 		draw_string(font, Vector2(24, 35), selected_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#edf1e8"))
-		draw_string(font, Vector2(24, 58), "Clic droit : déplacer / engager", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#b9c9c5"))
+		draw_string(font, Vector2(24, 58), "Clic droit : déplacer / cibler l'ennemi", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#b9c9c5"))
 		draw_string(font, Vector2(24, 79), _role_summary(current), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c7d7d0"))
 		var command_text := _command_label(current.command)
 		var focused_target := int(current.get("target_squad", -1))
