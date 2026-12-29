@@ -1,0 +1,59 @@
+# STAR WARS – GALACTIC FRONT
+## Véhicules terrestres de la République — première base
+
+### Direction générale
+Les véhicules républicains complètent l'infanterie et lui apportent mobilité, puissance de feu et capacité de résistance. La première base comprend deux véhicules aux rôles distincts : un marcheur léger mobile et un char lourd.
+
+Les valeurs chiffrées de vitesse, blindage, dégâts, coût et cadence de tir ne sont pas encore définies. Elles seront déterminées lors de l'équilibrage.
+
+### Véhicule 01 — AT-RT (marcheur léger)
+
+**Positionnement :** véhicule léger de soutien mobile, principalement conçu pour combattre l'infanterie.
+
+| Caractéristique | Définition initiale |
+|---|---|
+| Catégorie | Marcheur léger |
+| Rôle principal | Anti-infanterie |
+| Efficacité secondaire | Peut infliger des dégâts aux véhicules légers |
+| Mobilité | Vitesse correcte, supérieure à celle des troupes terrestres |
+| Rôle tactique | Soutien mobile de l'infanterie |
+
+L'AT-RT doit pouvoir accompagner les troupes, se déplacer plus rapidement qu'elles et apporter une puissance de feu efficace contre l'infanterie. Il peut également endommager les véhicules légers, sans être défini comme un véhicule spécialisé dans la lutte antichar.
+
+### Véhicule 02 — TX-130 (char lourd de la République)
+
+**Positionnement :** char lourd polyvalent, conçu pour fournir une puissance de feu importante contre l'infanterie comme contre les véhicules.
+
+| Caractéristique | Définition initiale |
+|---|---|
+| Catégorie | Char lourd |
+| Rôle | Anti-infanterie et antivéhicule |
+| Cibles terrestres | Infanterie, véhicules légers et véhicules lourds |
+| Rôle tactique | Appui blindé lourd et engagement de cibles variées |
+
+Le TX-130 doit être capable de combattre efficacement l'infanterie et les véhicules légers à lourds. Ses valeurs de blindage, vitesse, armement détaillé, dégâts et coût restent à définir.
+
+### Référence commune — dégâts des roquettes antivéhicules
+
+Pour les unités équipées de lance-roquettes, la base de conception est la suivante :
+
+| Type de véhicule ciblé | Impacts de roquette nécessaires |
+|---|---:|
+| Véhicule léger | 1 roquette |
+| Véhicule lourd | Environ 3 à 4 roquettes |
+
+Cette règle constitue une référence de conception pour différencier la vulnérabilité des véhicules légers et la résistance des véhicules lourds. Les valeurs finales pourront être ajustées pendant les tests d'équilibrage.
+
+L'équipe antivéhicule républicaine dispose actuellement de 3 soldats, chacun équipé d'un lance-roquettes et de 2 roquettes, soit 6 roquettes au total pour l'équipe.
+
+### Points à définir ultérieurement
+- Vitesse exacte et accélération de chaque véhicule.
+- Résistance, blindage et éventuels points faibles.
+- Armement précis, cadence de tir, portée et dégâts.
+- Coût de déploiement et éventuelles limites de disponibilité.
+- Réparation par l'équipe de génie et règles de remise en état.
+- Effets de la suppression, immobilisation et destruction.
+- Interaction avec le terrain, les couverts et les tranchées.
+
+### Périmètre actuel
+Cette première liste comprend uniquement l'AT-RT et le TX-130. Aucun autre véhicule n'est ajouté au catalogue à ce stade.
