@@ -443,8 +443,7 @@ func _nearest_visible_enemy(from: Vector2, team: int, preferred_squad: int = -1)
 			if distance < preferred_distance and _has_line_of_sight(from, unit.pos):
 				preferred_distance = distance
 				preferred_target = unit
-		if not preferred_target.is_empty():
-			return preferred_target
+		return preferred_target
 	var best: Dictionary = {}
 	var best_distance := INF
 	for squad in squads:
