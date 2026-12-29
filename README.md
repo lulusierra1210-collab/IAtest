@@ -4,7 +4,7 @@ Prototype RTS tactique isométrique sous Godot 4. Le jeu met l'accent sur les or
 
 ## Lancer
 
-Ouvre ce dossier dans Godot 4.8 ou plus récent, puis lance `scenes/battlefield.tscn` (ou le projet). Aucun asset externe n'est requis : le prototype dessine ses unités et son terrain avec des formes simples.
+Ouvre ce dossier dans Godot 4.8 ou plus récent, puis lance `scenes/battlefield.tscn` (ou le projet). Aucun asset externe n'est requis : le prototype dessine ses unités et son terrain avec des formes simples. Trois missions sont disponibles; après chaque résultat, appuie sur `N` pour passer à la suivante.
 
 ## Commandes
 
