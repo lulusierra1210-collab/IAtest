@@ -603,7 +603,13 @@ func _draw() -> void:
 		objective_color = CLONE_COLOR
 	elif objective_owner == ENEMY:
 		objective_color = DROID_COLOR
+	elif objective_capturing_team == PLAYER:
+		objective_color = CLONE_COLOR
+	elif objective_capturing_team == ENEMY:
+		objective_color = DROID_COLOR
 	draw_arc(OBJECTIVE_POSITION, 135.0, 0.0, TAU, 48, Color(objective_color, 0.42), 2.0)
+	if objective_progress > 0.0 and objective_owner < 0:
+		draw_arc(OBJECTIVE_POSITION, 135.0, -PI * 0.5, -PI * 0.5 + TAU * objective_progress, 48, objective_color, 4.0)
 	draw_rect(Rect2(OBJECTIVE_POSITION - Vector2(24, 24), Vector2(48, 48)), objective_color)
 	draw_rect(Rect2(OBJECTIVE_POSITION - Vector2(12, 12), Vector2(24, 24)), Color("#344148"))
 	for i in range(squads.size()):
@@ -713,7 +719,12 @@ func _draw_minimap() -> void:
 		var color := CLONE_COLOR if squad.team == PLAYER else DROID_COLOR
 		draw_circle(dot, 3.0, color)
 	var objective_dot := _projected_to_minimap(_world_to_projected(OBJECTIVE_POSITION))
-	draw_circle(objective_dot, 4.0, Color("#f0e5a5"))
+	var objective_dot_color := Color("#f0e5a5")
+	if objective_owner == PLAYER or objective_capturing_team == PLAYER:
+		objective_dot_color = CLONE_COLOR
+	elif objective_owner == ENEMY or objective_capturing_team == ENEMY:
+		objective_dot_color = DROID_COLOR
+	draw_circle(objective_dot, 4.0, objective_dot_color)
 	var viewport_origin := _projected_to_minimap(camera_offset)
 	var viewport_size := get_viewport_rect().size / camera_zoom * Vector2(MINIMAP_RECT.size.x / MAP_BOUNDS.x, MINIMAP_RECT.size.y / MAP_BOUNDS.y)
 	draw_rect(Rect2(viewport_origin, viewport_size), Color("#dce4df", 0.75), false, 1.0)
