@@ -31,6 +31,9 @@ var tracers: Array[Dictionary] = []
 var reinforcement_waves: Array[Dictionary] = []
 var reinforcement_notice := ""
 var reinforcement_notice_timer := 0.0
+var mission_select_open := false
+var mission_preview_index := 0
+var mission_preview: Dictionary = {}
 var camera_offset := Vector2.ZERO
 var camera_zoom := 1.0
 var drag_origin := Vector2.ZERO
@@ -69,6 +72,7 @@ func _ready() -> void:
 
 
 func _start_scenario(scenario_index: int) -> void:
+	mission_select_open = false
 	current_scenario_index = posmod(scenario_index, SCENARIO_PATHS.size())
 	var mission_section := "mission_" + str(current_scenario_index + 1)
 	mission_best_time = float(progress_config.get_value(mission_section, "best_time", 0.0))
@@ -178,6 +182,29 @@ func _load_default_scenario() -> void:
 	_add_squad(PLAYER, Vector2(180, 455), "Clones — appui", 8, "heavy", ["leader", "heavy", "heavy", "heavy", "heavy", "heavy", "heavy", "heavy"])
 	_add_squad(ENEMY, Vector2(1090, 280), "Droids — ligne", 10, "rifle")
 	_add_squad(ENEMY, Vector2(1090, 455), "Droids — appui", 8, "heavy")
+
+
+func _load_scenario_briefing(scenario_index: int) -> Dictionary:
+	var fallback := {"title": "Mission tactique", "objective": "Point de contrôle", "hold_seconds": 20.0, "enemy_damage_multiplier": 1.0, "reinforcement_count": 0}
+	if scenario_index < 0 or scenario_index >= SCENARIO_PATHS.size():
+		return fallback
+	var file := FileAccess.open(SCENARIO_PATHS[scenario_index], FileAccess.READ)
+	if file == null:
+		return fallback
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if not (parsed is Dictionary):
+		return fallback
+	var objective_value: Variant = parsed.get("objective", {})
+	var objective: Dictionary = objective_value if objective_value is Dictionary else {}
+	var reinforcement_value: Variant = parsed.get("reinforcements", [])
+	var reinforcement_count := reinforcement_value.size() if reinforcement_value is Array else 0
+	return {
+		"title": str(parsed.get("title", fallback.title)),
+		"objective": str(objective.get("name", fallback.objective)),
+		"hold_seconds": float(objective.get("hold_seconds", fallback.hold_seconds)),
+		"enemy_damage_multiplier": float(parsed.get("enemy_damage_multiplier", fallback.enemy_damage_multiplier)),
+		"reinforcement_count": reinforcement_count,
+	}
 
 
 func _load_scenario() -> bool:
@@ -316,7 +343,7 @@ func _add_squad(team: int, center: Vector2, label: String, count: int, role: Str
 
 
 func _process(delta: float) -> void:
-	if help_open:
+	if help_open or mission_select_open:
 		queue_redraw()
 		return
 	var camera_direction := Vector2.ZERO
@@ -943,6 +970,20 @@ func _campaign_record_text() -> String:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if mission_select_open:
+		if event is InputEventKey and event.pressed and not event.echo:
+			if event.keycode == KEY_LEFT:
+				mission_preview_index = posmod(mission_preview_index - 1, SCENARIO_PATHS.size())
+				mission_preview = _load_scenario_briefing(mission_preview_index)
+			elif event.keycode == KEY_RIGHT:
+				mission_preview_index = posmod(mission_preview_index + 1, SCENARIO_PATHS.size())
+				mission_preview = _load_scenario_briefing(mission_preview_index)
+			elif event.keycode == KEY_ENTER:
+				_start_scenario(mission_preview_index)
+			elif event.keycode == KEY_F2 or event.keycode == KEY_ESCAPE:
+				mission_select_open = false
+			queue_redraw()
+		return
 	if help_open and not (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_F1 or event.keycode == KEY_ESCAPE)):
 		return
 	if event is InputEventMouseButton and event.pressed:
@@ -1021,6 +1062,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				_recall_control_group(group_number)
 		elif event.keycode == KEY_A and event.ctrl_pressed:
 			_select_all_player_squads()
+		elif event.keycode == KEY_F2:
+			mission_select_open = true
+			mission_preview_index = current_scenario_index
+			mission_preview = _load_scenario_briefing(mission_preview_index)
+			is_selecting = false
+			is_panning = false
 		elif event.keycode == KEY_F and not selected_squads.is_empty():
 			var focus_center := _selected_squads_center()
 			camera_offset = _world_to_projected(focus_center) - get_viewport_rect().size / (2.0 * camera_zoom)
@@ -1366,7 +1413,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 674, 1280, 46), Color(0.04, 0.06, 0.07, 0.9))
 	draw_string(font, Vector2(22, 702), "1–4 : groupe   Ctrl + 1–4 : mémoriser   Ctrl + A : clones   Glisser : sélection   Clic droit : ordre   Maj + clic droit : waypoint   O : objectif   C : formation   H : tenir   T : repli   G : feu   L : recharger   Y : rallier   Espace : pause   V : vitesse   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer   N : suivante", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 35), _objective_status(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 16, objective_color)
-	draw_string(font, Vector2(1000, 58), "PAUSE" if paused or help_open else "Vitesse " + str(int(simulation_speed)) + "x", HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
+	draw_string(font, Vector2(1000, 58), "PAUSE" if paused or help_open or mission_select_open else "Vitesse " + str(int(simulation_speed)) + "x", HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 79), _battle_time_text(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
 	var reinforcement_text := _reinforcement_status()
 	if not reinforcement_text.is_empty():
@@ -1392,11 +1439,12 @@ func _draw() -> void:
 			"Maj + clic droit : ajouter un waypoint à l’ordre",
 			"O : capturer le point; C : ligne / colonne; H : tenir; T : repli; G : feu libre / suspendu; L : recharger; Y : rallier",
 			"Étiquettes d’escouade : effectif et cohésion; vert, ambre, rouge",
+			"F2 : choisir une mission; ← / → : parcourir; Entrée : lancer",
 			"WASD / flèches : caméra; clic milieu : glisser; molette : zoom; F : recentrer",
 			"Espace : pause; V : vitesse normale / double; R : rejouer; N : mission suivante après résultat",
 		]
 		for i in range(help_lines.size()):
-			draw_string(font, Vector2(330, 230 + i * 34), help_lines[i], HORIZONTAL_ALIGNMENT_LEFT, 620, 15, Color("#dce4df"))
+			draw_string(font, Vector2(330, 230 + i * 30), help_lines[i], HORIZONTAL_ALIGNMENT_LEFT, 620, 15, Color("#dce4df"))
 		draw_string(font, Vector2(330, 545), "F1 ou Échap pour fermer", HORIZONTAL_ALIGNMENT_LEFT, 620, 13, Color("#9ad7d0"))
 	if paused and not battle_over and not help_open:
 		draw_rect(Rect2(0, 0, 1280, 720), Color(0.02, 0.03, 0.04, 0.28))
@@ -1409,6 +1457,29 @@ func _draw() -> void:
 		draw_string(font, Vector2(0, 419), _battle_record_text(), HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
 		draw_string(font, Vector2(0, 449), _campaign_record_text(), HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
 		draw_string(font, Vector2(0, 479), "R : rejouer   ·   N : mission suivante", HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
+	if mission_select_open:
+		_draw_mission_selector()
+
+
+func _draw_mission_selector() -> void:
+	draw_rect(Rect2(0.0, 0.0, 1280.0, 720.0), Color(0.02, 0.03, 0.04, 0.62))
+	var panel := Rect2(320.0, 135.0, 640.0, 450.0)
+	draw_rect(panel, Color("#11191d", 0.98))
+	draw_rect(panel, Color("#9ad7d0"), false, 1.5)
+	draw_string(font, Vector2(360.0, 182.0), "SÉLECTION DE MISSION", HORIZONTAL_ALIGNMENT_LEFT, 560.0, 24, Color.WHITE)
+	draw_string(font, Vector2(360.0, 220.0), "Mission " + str(mission_preview_index + 1) + " / " + str(SCENARIO_PATHS.size()), HORIZONTAL_ALIGNMENT_LEFT, 560.0, 15, Color("#9ad7d0"))
+	draw_string(font, Vector2(360.0, 275.0), str(mission_preview.get("title", "Mission tactique")), HORIZONTAL_ALIGNMENT_CENTER, 560.0, 24, Color("#edf1e8"))
+	draw_string(font, Vector2(360.0, 325.0), "Objectif : " + str(mission_preview.get("objective", "Point de contrôle")) + " · tenir " + str(roundi(float(mission_preview.get("hold_seconds", 20.0)))) + " s", HORIZONTAL_ALIGNMENT_CENTER, 560.0, 15, Color("#dce4df"))
+	draw_string(font, Vector2(360.0, 355.0), "Force ennemie : " + str(roundi(float(mission_preview.get("enemy_damage_multiplier", 1.0)) * 100.0)) + "%", HORIZONTAL_ALIGNMENT_CENTER, 560.0, 15, Color("#dce4df"))
+	var reinforcement_count := int(mission_preview.get("reinforcement_count", 0))
+	var reinforcement_summary := "Renforts programmés : " + str(reinforcement_count) if reinforcement_count > 0 else "Aucun renfort programmé"
+	draw_string(font, Vector2(360.0, 385.0), reinforcement_summary, HORIZONTAL_ALIGNMENT_CENTER, 560.0, 15, Color("#f0c45f"))
+	for index in range(SCENARIO_PATHS.size()):
+		var marker := Rect2(587.0 + index * 36.0, 425.0, 26.0, 8.0)
+		draw_rect(marker, Color("#9ad7d0") if index == mission_preview_index else Color("#344148"))
+	draw_string(font, Vector2(360.0, 470.0), "Lancer une mission abandonne la bataille en cours.", HORIZONTAL_ALIGNMENT_CENTER, 560.0, 13, Color("#f0c45f"))
+	draw_string(font, Vector2(360.0, 500.0), "← / → : parcourir les missions   ·   Entrée : lancer", HORIZONTAL_ALIGNMENT_CENTER, 560.0, 15, Color("#dce4df"))
+	draw_string(font, Vector2(360.0, 545.0), "F2 ou Échap : revenir à la bataille", HORIZONTAL_ALIGNMENT_CENTER, 560.0, 13, Color("#9ad7d0"))
 
 
 func _world_to_screen(point: Vector2) -> Vector2:
