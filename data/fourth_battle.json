@@ -3,7 +3,7 @@
   "enemy_damage_multiplier": 1.25,
   "reinforcements": [
     {
-      "time": 55.0,
+      "time": 25.0,
       "team": "enemy",
       "name": "Droids — approche nord",
       "center": [1850, 260],
@@ -11,7 +11,7 @@
       "role": "rifle"
     },
     {
-      "time": 100.0,
+      "time": 50.0,
       "team": "enemy",
       "name": "Droids — appui sud",
       "center": [1850, 1320],
@@ -19,7 +19,7 @@
       "role": "heavy"
     },
     {
-      "time": 145.0,
+      "time": 75.0,
       "team": "enemy",
       "name": "Droids — réserve centrale",
       "center": [1900, 800],
@@ -32,7 +32,7 @@
     "x": 1050.0,
     "y": 800.0,
     "capture_radius": 145.0,
-    "hold_seconds": 35.0
+    "hold_seconds": 60.0
   },
   "cover": [
     [470, 340, 180, 34, "wall"],
