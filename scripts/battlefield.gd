@@ -692,11 +692,7 @@ func _segment_hits_rect(from: Vector2, destination: Vector2, rect: Rect2) -> boo
 func _formation_point(squad: Dictionary, index: int) -> Vector2:
 	if not squad.has_order:
 		return squad.units[index].pos
-	var columns := mini(squad.units.size(), 2) if squad.get("formation", "line") == "column" else mini(squad.units.size(), 5)
-	columns = maxi(1, columns)
-	var row := index / columns
-	var col := index % columns
-	var row_count := ceili(float(squad.units.size()) / float(columns))
+	var formation := str(squad.get("formation", "line"))
 	var spread := 18.0 if squad.role == "heavy" else 20.0
 	var forward: Vector2 = squad.get("formation_facing", Vector2.RIGHT)
 	if forward.length_squared() <= 0.01:
@@ -704,8 +700,25 @@ func _formation_point(squad: Dictionary, index: int) -> Vector2:
 	else:
 		forward = forward.normalized()
 	var lateral := Vector2(-forward.y, forward.x)
-	var lateral_offset := col * spread - float(columns - 1) * spread * 0.5
-	var depth_offset := row * 25.0 - float(row_count - 1) * 12.5
+	var lateral_offset := 0.0
+	var depth_offset := 0.0
+	if formation == "wedge":
+		var wedge_row := 0
+		var wedge_row_start := 0
+		while index >= wedge_row_start + wedge_row + 1:
+			wedge_row_start += wedge_row + 1
+			wedge_row += 1
+		var wedge_col := index - wedge_row_start
+		lateral_offset = float(wedge_col) * spread - float(wedge_row) * spread * 0.5
+		depth_offset = -float(wedge_row) * 25.0
+	else:
+		var columns := mini(squad.units.size(), 2) if formation == "column" else mini(squad.units.size(), 5)
+		columns = maxi(1, columns)
+		var grid_row := index / columns
+		var grid_col := index % columns
+		var grid_row_count := ceili(float(squad.units.size()) / float(columns))
+		lateral_offset = float(grid_col) * spread - float(columns - 1) * spread * 0.5
+		depth_offset = float(grid_row) * 25.0 - float(grid_row_count - 1) * 12.5
 	return squad.order + lateral * lateral_offset + forward * depth_offset
 
 
@@ -1259,7 +1272,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				squads[squad_index] = rally_squad
 		elif event.keycode == KEY_C:
 			for squad_index in selected_squads:
-				var next_formation := "column" if squads[squad_index].get("formation", "line") == "line" else "line"
+				var current_formation := str(squads[squad_index].get("formation", "line"))
+				var next_formation := "line"
+				if current_formation == "line":
+					next_formation = "column"
+				elif current_formation == "column":
+					next_formation = "wedge"
 				squads[squad_index].formation = next_formation
 		elif event.keycode == KEY_ESCAPE:
 			if help_open:
@@ -1572,7 +1590,12 @@ func _draw() -> void:
 		if current.bound_active:
 			command_text += "   ·   équipe mobile " + str(current.bound_team + 1)
 		var fire_text := "feu libre" if current.fire_mode == "free" else "tir suspendu"
-		var formation_text := "colonne" if current.get("formation", "line") == "column" else "ligne"
+		var formation := str(current.get("formation", "line"))
+		var formation_text := "ligne"
+		if formation == "column":
+			formation_text = "colonne"
+		elif formation == "wedge":
+			formation_text = "coin"
 		draw_string(font, Vector2(24, 100), "Cohésion " + str(_readiness(current)) + "%   ·   " + command_text + "   ·   " + fire_text + "   ·   " + formation_text + "   ·   " + _rally_status(current), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c7d7d0"))
 		if selected_squads.size() > 1:
 			var group_status: Array[String] = []
@@ -1627,7 +1650,7 @@ func _draw() -> void:
 			"Ctrl + A : sélectionner toutes les escouades de clones",
 			"Clic droit sur le terrain : avancer et engager; sur un ennemi : concentrer le feu",
 			"Maj + clic droit : ajouter un waypoint à l’ordre",
-			"O : capturer le point; C : ligne / colonne; H : tenir; T : repli; G : feu libre / suspendu; L : recharger; Y : rallier",
+			"O : capturer le point; C : ligne / colonne / coin; H : tenir; T : repli; G : feu libre / suspendu; L : recharger; Y : rallier",
 			"Étiquettes de cohésion; contacts perdus : repère 9 s; éclaireurs voient loin",
 			"F2 : choisir une mission; ← / → : parcourir; Entrée : lancer",
 			"Sacs laissent passer 55% des dégâts; caisses 70%; murs/bunkers bloquent",
