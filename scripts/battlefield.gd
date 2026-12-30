@@ -117,7 +117,7 @@ func _start_scenario(scenario_index: int) -> void:
 	camera_offset = _world_to_projected(objective_position) - get_viewport_rect().size / (2.0 * camera_zoom)
 	_clamp_camera()
 	var first_player_squad := _player_squad_index(0)
-	selected_squads = [first_player_squad] if first_player_squad >= 0 else []
+	selected_squads.assign([first_player_squad] if first_player_squad >= 0 else [])
 	active_control_group = 1 if first_player_squad >= 0 else 0
 	var default_group_number := 1
 	for squad_index in range(squads.size()):
@@ -209,7 +209,7 @@ func _load_scenario_briefing(scenario_index: int) -> Dictionary:
 	var objective_value: Variant = parsed.get("objective", {})
 	var objective: Dictionary = objective_value if objective_value is Dictionary else {}
 	var reinforcement_value: Variant = parsed.get("reinforcements", [])
-	var reinforcement_count := reinforcement_value.size() if reinforcement_value is Array else 0
+	var reinforcement_count: int = reinforcement_value.size() if reinforcement_value is Array else 0
 	return {
 		"title": str(parsed.get("title", fallback.title)),
 		"objective": str(objective.get("name", fallback.objective)),
@@ -427,10 +427,10 @@ func _process(delta: float) -> void:
 			squads[si] = squad
 		if not squad.waypoints.is_empty() and _squad_center(squad).distance_to(squad.order) <= 38.0:
 			squad.order = squad.waypoints.pop_front()
-		var formation_direction := squad.order - _squad_center(squad)
+		var formation_direction: Vector2 = squad.order - _squad_center(squad)
 		if formation_direction.length_squared() > 16.0:
 			squad.formation_facing = formation_direction.normalized()
-		var bounding_active := squad.command == "attack_move" and visible_enemy_index >= 0
+		var bounding_active: bool = squad.command == "attack_move" and visible_enemy_index >= 0
 		squad.bound_active = bounding_active
 		if bounding_active:
 			squad.bound_timer -= delta
@@ -470,13 +470,13 @@ func _process(delta: float) -> void:
 			if not target.is_empty():
 				unit.facing = (target.pos - unit.pos).normalized()
 			var target_range := _weapon_range(unit.role)
-			var in_range := target.size() > 0 and unit.pos.distance_to(target.pos) <= target_range and _has_line_of_sight(unit.pos, target.pos)
-			var bounding_unit_advances := bounding_active and unit.fireteam == squad.bound_team
+			var in_range: bool = target.size() > 0 and unit.pos.distance_to(target.pos) <= target_range and _has_line_of_sight(unit.pos, target.pos)
+			var bounding_unit_advances: bool = bounding_active and unit.fireteam == squad.bound_team
 			if in_range and squad.command != "retreat" and squad.fire_mode == "free" and not bounding_unit_advances:
 				if unit.reload <= 0.0 and unit.cooldown <= 0.0 and unit.ammo > 0:
 					unit.cooldown = _profile(unit.role).cooldown
 					unit.ammo -= 1
-					var distance := unit.pos.distance_to(target.pos)
+					var distance: float = unit.pos.distance_to(target.pos)
 					var damage_multiplier := enemy_damage_multiplier if squad.team == ENEMY else 1.0
 					var cover_multiplier := _cover_damage_multiplier(unit.pos, target.pos)
 					target.hp -= _weapon_damage(unit.role, distance) * damage_multiplier * cover_multiplier
@@ -490,13 +490,13 @@ func _process(delta: float) -> void:
 				var destination := _formation_point(squad, ui)
 				if unit.suppression > 0.48:
 					var threat := _nearest_enemy_unit(unit.pos, squad.team)
-					var threat_position := threat.pos if not threat.is_empty() else unit.pos + Vector2(100, 0)
+					var threat_position: Vector2 = threat.pos if not threat.is_empty() else unit.pos + Vector2(100, 0)
 					destination = _cover_position(unit.pos, destination, threat_position)
 				destination = _navigation_waypoint(unit.pos, destination)
-				var movement_direction := destination - unit.pos
+				var movement_direction: Vector2 = destination - unit.pos
 				if movement_direction.length_squared() > 0.01:
 					unit.facing = movement_direction.normalized()
-				var speed := 58.0 * (1.0 - unit.suppression * 0.55)
+				var speed: float = 58.0 * (1.0 - unit.suppression * 0.55)
 				unit.pos = _clamp_world_position(unit.pos.move_toward(destination, speed * delta))
 			squad.units[ui] = unit
 		squads[si] = squad
@@ -642,13 +642,13 @@ func _process_medic(squad_index: int, unit_index: int, squad: Dictionary, medic:
 		destination = patient.pos
 	if medic.suppression > 0.4:
 		var threat := _nearest_enemy_unit(medic.pos, squad.team)
-		var threat_position := threat.pos if not threat.is_empty() else medic.pos + Vector2(100, 0)
+		var threat_position: Vector2 = threat.pos if not threat.is_empty() else medic.pos + Vector2(100, 0)
 		destination = _cover_position(medic.pos, destination, threat_position)
 	destination = _navigation_waypoint(medic.pos, destination)
-	var movement_direction := destination - medic.pos
+	var movement_direction: Vector2 = destination - medic.pos
 	if movement_direction.length_squared() > 0.01:
 		medic.facing = movement_direction.normalized()
-	var speed := 58.0 * (1.0 - medic.suppression * 0.55)
+	var speed: float = 58.0 * (1.0 - medic.suppression * 0.55)
 	medic.pos = _clamp_world_position(medic.pos.move_toward(destination, speed * delta))
 
 
@@ -744,7 +744,7 @@ func _cover_position(from: Vector2, destination: Vector2, threat: Vector2) -> Ve
 		]
 		for candidate in candidates:
 			var protected := not _has_line_of_sight(candidate, threat)
-			var cost := from.distance_to(candidate) + candidate.distance_to(destination) * 0.18
+			var cost: float = from.distance_to(candidate) + candidate.distance_to(destination) * 0.18
 			cost += -150.0 if protected else 180.0
 			if cost < best_cost:
 				best_cost = cost
@@ -1200,8 +1200,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and not event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT and is_selecting:
 			is_selecting = false
-			var additive_selection := event.shift_pressed
-			var toggle_selection := event.ctrl_pressed
+			var additive_selection: bool = event.shift_pressed
+			var toggle_selection: bool = event.ctrl_pressed
 			if drag_origin.distance_to(event.position) > 10.0:
 				_select_rectangle(drag_origin, event.position, additive_selection, toggle_selection)
 			else:
@@ -1546,7 +1546,7 @@ func _draw() -> void:
 				draw_rect(Rect2(unit.pos + Vector2(-8, 10), Vector2(16, 3)), Color("#1b2428"))
 				draw_rect(Rect2(unit.pos + Vector2(-8, 10), Vector2(16.0 * health_ratio, 3)), Color(1.0 - health_ratio, health_ratio, 0.18))
 			if unit.reload > 0.0:
-				var reload_duration := _profile(unit.role).reload
+				var reload_duration: float = _profile(unit.role).reload
 				if reload_duration > 0.0:
 					var reload_ratio := clampf(1.0 - unit.reload / reload_duration, 0.0, 1.0)
 					draw_rect(Rect2(unit.pos + Vector2(-8, 14), Vector2(16, 2)), Color("#1b2428"))
@@ -1593,7 +1593,7 @@ func _draw() -> void:
 	if not selected_squads.is_empty():
 		var current: Dictionary = squads[selected_squads[0]]
 		var center := _squad_center(current)
-		var selected_label := current.name + "  |  " + str(_living_count(current)) + "/" + str(current.units.size()) + " soldats"
+		var selected_label: String = current.name + "  |  " + str(_living_count(current)) + "/" + str(current.units.size()) + " soldats"
 		if active_control_group > 0:
 			selected_label += "  |  groupe " + str(active_control_group)
 		if selected_squads.size() > 1:
