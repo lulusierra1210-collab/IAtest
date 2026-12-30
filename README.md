@@ -23,7 +23,7 @@ Ouvre ce dossier dans Godot 4.8 ou plus récent, puis lance `scenes/battlefield.
 - `G` : basculer entre feu libre et tir suspendu
 - `L` : lancer le rechargement des armes entamées
 - `O` : ordonner aux escouades sélectionnées de capturer le point
-- `C` : basculer les escouades entre formation en ligne et en colonne
+- `C` : basculer entre ligne et colonne, orientées selon la direction du déplacement
 - `Échap` : désélectionner toutes les escouades
 - `F1` : afficher ou fermer le guide des commandes
 - `Espace` : mettre la simulation en pause; `V` : vitesse normale ou double
