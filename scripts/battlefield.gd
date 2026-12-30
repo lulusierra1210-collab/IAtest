@@ -1271,14 +1271,15 @@ func _unhandled_input(event: InputEvent) -> void:
 				rally_squad.rally_flash = 1.0
 				squads[squad_index] = rally_squad
 		elif event.keycode == KEY_C:
-			for squad_index in selected_squads:
-				var current_formation := str(squads[squad_index].get("formation", "line"))
+			if not selected_squads.is_empty():
+				var current_formation := str(squads[selected_squads[0]].get("formation", "line"))
 				var next_formation := "line"
 				if current_formation == "line":
 					next_formation = "column"
 				elif current_formation == "column":
 					next_formation = "wedge"
-				squads[squad_index].formation = next_formation
+				for squad_index in selected_squads:
+					squads[squad_index].formation = next_formation
 		elif event.keycode == KEY_ESCAPE:
 			if help_open:
 				help_open = false
@@ -1657,7 +1658,7 @@ func _draw() -> void:
 			"Ctrl + A : sélectionner toutes les escouades de clones",
 			"Clic droit sur le terrain : avancer et engager; sur un ennemi : concentrer le feu",
 			"Maj + clic droit : ajouter un waypoint à l’ordre",
-			"O : capturer le point; C : ligne / colonne / coin; H : tenir; T : repli; G : feu libre / suspendu; L : recharger; Y : rallier",
+			"O : capturer le point; C : même formation pour le groupe; H : tenir; T : repli; G : feu libre / suspendu; L : recharger; Y : rallier",
 			"Postes de formation translucides; poste du chef en orange",
 			"Étiquettes de cohésion; contacts perdus : repère 9 s; éclaireurs voient loin",
 			"F2 : choisir une mission; ← / → : parcourir; Entrée : lancer",
