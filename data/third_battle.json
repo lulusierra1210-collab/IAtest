@@ -42,7 +42,7 @@
       "center": [180, 300],
       "count": 10,
       "role": "rifle",
-      "unit_roles": ["leader", "medic", "long", "long", "long", "short", "short", "short", "heavy", "heavy"]
+      "unit_roles": ["leader", "medic", "scout", "scout", "long", "short", "short", "short", "heavy", "heavy"]
     },
     {
       "team": "player",
