@@ -1612,7 +1612,7 @@ func _draw() -> void:
 				continue
 			for unit_index in range(selected.units.size()):
 				var preview_unit: Dictionary = selected.units[unit_index]
-				if not preview_unit.alive:
+				if not preview_unit.alive or preview_unit.wounded:
 					continue
 				var slot_position := _world_to_screen(_formation_point(selected, unit_index))
 				var slot_color := Color("#f28a3b", 0.78) if preview_unit.role == "leader" else Color("#9ad7d0", 0.48)
