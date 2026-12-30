@@ -3,7 +3,7 @@ extends Node2D
 const MAP_SIZE := Vector2(2000.0, 1600.0)
 const MAP_BOUNDS := Vector2(1800.0, 900.0)
 const MINIMAP_RECT := Rect2(1080.0, 560.0, 180.0, 100.0)
-const SCENARIO_PATHS := ["res://data/first_battle.json", "res://data/second_battle.json", "res://data/third_battle.json"]
+const SCENARIO_PATHS := ["res://data/first_battle.json", "res://data/second_battle.json", "res://data/third_battle.json", "res://data/fourth_battle.json"]
 const PROGRESS_PATH := "user://galactic_front_progress.cfg"
 const BLEEDOUT_SECONDS := 18.0
 const FOG_CELL_SIZE := 100.0
