@@ -1,0 +1,78 @@
+{
+  "title": "Passage de Neral",
+  "enemy_damage_multiplier": 1.25,
+  "reinforcements": [
+    {
+      "time": 55.0,
+      "team": "enemy",
+      "name": "Droids — approche nord",
+      "center": [1850, 260],
+      "count": 6,
+      "role": "rifle"
+    },
+    {
+      "time": 100.0,
+      "team": "enemy",
+      "name": "Droids — appui sud",
+      "center": [1850, 1320],
+      "count": 6,
+      "role": "heavy"
+    },
+    {
+      "time": 145.0,
+      "team": "enemy",
+      "name": "Droids — réserve centrale",
+      "center": [1900, 800],
+      "count": 7,
+      "role": "rifle"
+    }
+  ],
+  "objective": {
+    "name": "Relais avancé",
+    "x": 1050.0,
+    "y": 800.0,
+    "capture_radius": 145.0,
+    "hold_seconds": 35.0
+  },
+  "cover": [
+    [470, 340, 180, 34, "wall"],
+    [700, 530, 40, 150, "bunker"],
+    [900, 300, 160, 36, "sandbag"],
+    [1120, 900, 180, 34, "crate"],
+    [1370, 540, 40, 180, "wall"],
+    [760, 1110, 180, 36, "bunker"],
+    [1410, 1120, 150, 34, "sandbag"]
+  ],
+  "squads": [
+    {
+      "team": "player",
+      "name": "Clones — éclaireurs",
+      "center": [180, 650],
+      "count": 10,
+      "role": "rifle",
+      "unit_roles": ["leader", "medic", "scout", "long", "long", "short", "short", "short", "heavy", "heavy"]
+    },
+    {
+      "team": "player",
+      "name": "Clones — défense",
+      "center": [200, 930],
+      "count": 8,
+      "role": "heavy",
+      "unit_roles": ["leader", "heavy", "heavy", "heavy", "heavy", "heavy", "heavy", "heavy"]
+    },
+    {
+      "team": "enemy",
+      "name": "Droids — garnison nord",
+      "center": [1740, 570],
+      "count": 10,
+      "role": "rifle"
+    },
+    {
+      "team": "enemy",
+      "name": "Droids — garnison sud",
+      "center": [1710, 1000],
+      "count": 8,
+      "role": "heavy"
+    }
+  ]
+}
