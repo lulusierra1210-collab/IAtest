@@ -1159,6 +1159,10 @@ func _draw() -> void:
 	for tracer in tracers:
 		draw_line(tracer.from, tracer.to, Color(tracer.color, clampf(tracer.ttl / 0.12, 0.0, 1.0)), 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var objective_screen_position := _world_to_screen(objective_position)
+	var objective_label_position := objective_screen_position + Vector2(-70.0, -42.0)
+	draw_rect(Rect2(objective_label_position, Vector2(140.0, 20.0)), Color("#101719", 0.78))
+	draw_string(font, objective_label_position + Vector2(0.0, 15.0), objective_name, HORIZONTAL_ALIGNMENT_CENTER, 140.0, 12, Color("#f0e5a5"))
 	draw_string(font, Vector2(290, 23), "Mission " + str(current_scenario_index + 1) + "/" + str(SCENARIO_PATHS.size()) + " · " + scenario_title + " · Force ennemie " + str(roundi(enemy_damage_multiplier * 100.0)) + "%", HORIZONTAL_ALIGNMENT_CENTER, 700, 16, Color("#edf1e8"))
 	if not selected_squads.is_empty():
 		var current: Dictionary = squads[selected_squads[0]]
