@@ -27,6 +27,7 @@ Ouvre ce dossier dans Godot 4.8 ou plus récent, puis lance `scenes/battlefield.
 - `C` : basculer entre ligne et colonne, orientées selon la direction du déplacement
 - `Échap` : désélectionner toutes les escouades
 - `F1` : afficher ou fermer le guide des commandes
+- `F2` : choisir une mission; `←` / `→` parcourent les missions, `Entrée` lance celle qui est affichée
 - `Espace` : mettre la simulation en pause; `V` : vitesse normale ou double
 - Clic gauche sur la mini-carte : déplacer la caméra
 - `R` : recommencer la bataille
