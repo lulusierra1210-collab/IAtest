@@ -254,7 +254,7 @@ func _add_squad(team: int, center: Vector2, label: String, count: int, role: Str
 		var magazine := _magazine_size(soldier_role)
 		soldiers.append({
 			"pos": center + Vector2(col * 17.0 - 34.0, row * 22.0 - 11.0),
-		"facing": (objective_position - center).normalized(),
+			"facing": (objective_position - center).normalized(),
 			"hp": 100.0, "suppression": 0.0, "cooldown": randf_range(0.1, 0.8),
 			"role": soldier_role, "fireteam": i % 2, "ammo": magazine, "max_ammo": magazine, "reload": 0.0, "alive": true,
 			"wounded": false, "bleedout": 0.0,
@@ -266,6 +266,7 @@ func _add_squad(team: int, center: Vector2, label: String, count: int, role: Str
 		"home": center, "has_order": team == ENEMY, "role": role, "command": "attack_move",
 		"formation": "line", "formation_facing": (objective_position - center).normalized(), "target_squad": -1, "target_offset": Vector2.ZERO,
 		"waypoints": [], "fire_mode": "free", "ai_state": "advance", "retreat_timer": 0.0,
+		"rally_cooldown": 0.0, "rally_flash": 0.0,
 		"bound_team": 0, "bound_timer": 3.0, "bound_active": false})
 
 
@@ -295,6 +296,8 @@ func _process(delta: float) -> void:
 	_update_objective(delta)
 	for si in range(squads.size()):
 		var squad: Dictionary = squads[si]
+		squad.rally_cooldown = maxf(0.0, float(squad.get("rally_cooldown", 0.0)) - delta)
+		squad.rally_flash = maxf(0.0, float(squad.get("rally_flash", 0.0)) - delta)
 		var target_squad_index := int(squad.get("target_squad", -1))
 		if target_squad_index >= 0 and target_squad_index < squads.size() and squads[target_squad_index].team != squad.team and _active_count(squads[target_squad_index]) > 0:
 			squad.order = _squad_center(squads[target_squad_index]) + squad.get("target_offset", Vector2.ZERO)
@@ -430,6 +433,22 @@ func _has_nearby_leader(squad: Dictionary, position: Vector2) -> bool:
 		if unit.alive and not unit.wounded and unit.role == "leader" and position.distance_to(unit.pos) <= 150.0:
 			return true
 	return false
+
+
+func _squad_has_active_leader(squad: Dictionary) -> bool:
+	for unit in squad.units:
+		if unit.alive and not unit.wounded and unit.role == "leader":
+			return true
+	return false
+
+
+func _rally_status(squad: Dictionary) -> String:
+	if not _squad_has_active_leader(squad):
+		return "chef indisponible"
+	var cooldown := float(squad.get("rally_cooldown", 0.0))
+	if cooldown > 0.0:
+		return "ralliement " + str(ceili(cooldown)) + " s"
+	return "Y : rallier"
 
 
 func _load_unit_profiles() -> void:
@@ -959,6 +978,19 @@ func _unhandled_input(event: InputEvent) -> void:
 				squads[squad_index].fire_mode = next_mode
 		elif event.keycode == KEY_L:
 			_reload_selected_squads()
+		elif event.keycode == KEY_Y:
+			for squad_index in selected_squads:
+				var rally_squad: Dictionary = squads[squad_index]
+				if int(rally_squad.team) != PLAYER or not _squad_has_active_leader(rally_squad) or float(rally_squad.get("rally_cooldown", 0.0)) > 0.0:
+					continue
+				for unit_index in range(rally_squad.units.size()):
+					var rally_unit: Dictionary = rally_squad.units[unit_index]
+					if rally_unit.alive and not rally_unit.wounded:
+						rally_unit.suppression = maxf(0.0, rally_unit.suppression - 0.32)
+						rally_squad.units[unit_index] = rally_unit
+				rally_squad.rally_cooldown = 24.0
+				rally_squad.rally_flash = 1.0
+				squads[squad_index] = rally_squad
 		elif event.keycode == KEY_C:
 			for squad_index in selected_squads:
 				var next_formation := "column" if squads[squad_index].get("formation", "line") == "line" else "line"
@@ -1166,6 +1198,9 @@ func _draw() -> void:
 				draw_line(unit.pos + Vector2(0.0, -3.0), unit.pos + Vector2(0.0, 3.0), commander_orange, 1.6)
 				draw_circle(unit.pos + Vector2(-4.5, 0.0), 1.8, commander_orange)
 				draw_circle(unit.pos + Vector2(4.5, 0.0), 1.8, commander_orange)
+				if squad.rally_flash > 0.0:
+					var rally_ratio := clampf(squad.rally_flash, 0.0, 1.0)
+					draw_arc(unit.pos, 10.0 + (1.0 - rally_ratio) * 13.0, 0.0, TAU, 28, Color(commander_orange, rally_ratio), 2.0)
 			if unit.suppression > 0.4:
 				draw_arc(unit.pos, 9.0, -PI, PI * unit.suppression, 20, Color("#f0cf69"), 2.0)
 			var health_ratio := clampf(unit.hp / 100.0, 0.0, 1.0)
@@ -1206,12 +1241,12 @@ func _draw() -> void:
 			command_text += "   ·   équipe mobile " + str(current.bound_team + 1)
 		var fire_text := "feu libre" if current.fire_mode == "free" else "tir suspendu"
 		var formation_text := "colonne" if current.get("formation", "line") == "column" else "ligne"
-		draw_string(font, Vector2(24, 100), "Cohésion " + str(_readiness(current)) + "%   ·   " + command_text + "   ·   " + fire_text + "   ·   " + formation_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c7d7d0"))
+		draw_string(font, Vector2(24, 100), "Cohésion " + str(_readiness(current)) + "%   ·   " + command_text + "   ·   " + fire_text + "   ·   " + formation_text + "   ·   " + _rally_status(current), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c7d7d0"))
 		if selected_squads.size() > 1:
 			var group_status: Array[String] = []
 			for squad_index in selected_squads:
 				var selected_squad: Dictionary = squads[squad_index]
-				group_status.append(str(selected_squad.name) + " " + str(_living_count(selected_squad)) + "/" + str(selected_squad.units.size()) + " · cohésion " + str(_readiness(selected_squad)) + "% · " + _ammo_summary(selected_squad))
+				group_status.append(str(selected_squad.name) + " " + str(_living_count(selected_squad)) + "/" + str(selected_squad.units.size()) + " · cohésion " + str(_readiness(selected_squad)) + "% · " + _ammo_summary(selected_squad) + " · " + _rally_status(selected_squad))
 			draw_string(font, Vector2(24, 121), "Groupe : " + "   |   ".join(group_status), HORIZONTAL_ALIGNMENT_LEFT, 720, 12, Color("#c7d7d0"))
 		else:
 			draw_string(font, Vector2(24, 121), _ammo_summary(current), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#c7d7d0"))
@@ -1233,7 +1268,7 @@ func _draw() -> void:
 				draw_arc(waypoint_point, 6.0, 0, TAU, 16, Color("#d9e3a0"), 1.0)
 				previous_point = waypoint_point
 	draw_rect(Rect2(0, 674, 1280, 46), Color(0.04, 0.06, 0.07, 0.9))
-	draw_string(font, Vector2(22, 702), "1–4 : groupe   Ctrl + 1–4 : mémoriser   Ctrl + A : clones   Glisser : sélection   Clic droit : ordre   Maj + clic droit : waypoint   O : objectif   C : formation   H : tenir   T : repli   G : feu   L : recharger   Espace : pause   V : vitesse   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer   N : suivante", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#dce4df"))
+	draw_string(font, Vector2(22, 702), "1–4 : groupe   Ctrl + 1–4 : mémoriser   Ctrl + A : clones   Glisser : sélection   Clic droit : ordre   Maj + clic droit : waypoint   O : objectif   C : formation   H : tenir   T : repli   G : feu   L : recharger   Y : rallier   Espace : pause   V : vitesse   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer   N : suivante", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 35), _objective_status(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 16, objective_color)
 	draw_string(font, Vector2(1000, 58), "PAUSE" if paused or help_open else "Vitesse " + str(int(simulation_speed)) + "x", HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 79), _battle_time_text(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
@@ -1251,7 +1286,7 @@ func _draw() -> void:
 			"Ctrl + A : sélectionner toutes les escouades de clones",
 			"Clic droit sur le terrain : avancer et engager; sur un ennemi : concentrer le feu",
 			"Maj + clic droit : ajouter un waypoint à l’ordre",
-			"O : capturer le point; C : ligne / colonne; H : tenir; T : repli; G : feu libre / suspendu; L : recharger",
+			"O : capturer le point; C : ligne / colonne; H : tenir; T : repli; G : feu libre / suspendu; L : recharger; Y : rallier",
 			"WASD / flèches : caméra; clic milieu : glisser; molette : zoom; F : recentrer",
 			"Espace : pause; V : vitesse normale / double; R : rejouer; N : mission suivante après résultat",
 		]
