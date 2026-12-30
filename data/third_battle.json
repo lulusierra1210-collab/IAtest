@@ -1,6 +1,24 @@
 {
   "title": "Plateau de Kestos",
   "enemy_damage_multiplier": 1.2,
+  "reinforcements": [
+    {
+      "time": 70.0,
+      "team": "enemy",
+      "name": "Droids — réserve",
+      "center": [1900, 1150],
+      "count": 6,
+      "role": "rifle"
+    },
+    {
+      "time": 120.0,
+      "team": "enemy",
+      "name": "Droids — lourds",
+      "center": [1850, 900],
+      "count": 5,
+      "role": "heavy"
+    }
+  ],
   "objective": {
     "name": "Relais avancé",
     "x": 1000.0,
