@@ -6,6 +6,7 @@ const MINIMAP_RECT := Rect2(1080.0, 560.0, 180.0, 100.0)
 const SCENARIO_PATHS := ["res://data/first_battle.json", "res://data/second_battle.json", "res://data/third_battle.json"]
 const PROGRESS_PATH := "user://galactic_front_progress.cfg"
 const BLEEDOUT_SECONDS := 18.0
+const FOG_CELL_SIZE := 100.0
 const PLAYER := 0
 const ENEMY := 1
 const CLONE_COLOR := Color("#78c9db")
@@ -35,6 +36,10 @@ var reinforcement_notice_timer := 0.0
 var mission_select_open := false
 var mission_preview_index := 0
 var mission_preview: Dictionary = {}
+var fog_cells: Array[Rect2] = []
+var fog_cell_visible: Array[bool] = []
+var fog_cell_explored: Array[bool] = []
+var fog_refresh_timer := 0.0
 var camera_offset := Vector2.ZERO
 var camera_zoom := 1.0
 var drag_origin := Vector2.ZERO
@@ -119,6 +124,7 @@ func _start_scenario(scenario_index: int) -> void:
 		if default_group_number > 4:
 			break
 	_refresh_player_visibility()
+	_rebuild_fog_cells()
 
 
 func _player_squad_index(ordinal: int) -> int:
@@ -491,6 +497,10 @@ func _process(delta: float) -> void:
 			squad.units[ui] = unit
 		squads[si] = squad
 	_refresh_player_visibility()
+	fog_refresh_timer += delta
+	if fog_refresh_timer >= 0.25:
+		fog_refresh_timer = 0.0
+		_refresh_fog_cells()
 	queue_redraw()
 
 
@@ -791,6 +801,28 @@ func _refresh_player_visibility() -> void:
 				unit.last_seen_time = elapsed
 			squad.units[unit_index] = unit
 		squads[squad_index] = squad
+
+
+func _rebuild_fog_cells() -> void:
+	fog_cells.clear()
+	fog_cell_visible.clear()
+	fog_cell_explored.clear()
+	for x in range(0, int(MAP_SIZE.x), int(FOG_CELL_SIZE)):
+		for y in range(0, int(MAP_SIZE.y), int(FOG_CELL_SIZE)):
+			var cell := Rect2(Vector2(x, y), Vector2(FOG_CELL_SIZE, FOG_CELL_SIZE))
+			var visible_now := _position_visible_to_player(cell.get_center())
+			fog_cells.append(cell)
+			fog_cell_visible.append(visible_now)
+			fog_cell_explored.append(visible_now)
+	fog_refresh_timer = 0.0
+
+
+func _refresh_fog_cells() -> void:
+	for fog_index in range(fog_cells.size()):
+		var visible_now := _position_visible_to_player(fog_cells[fog_index].get_center())
+		fog_cell_visible[fog_index] = visible_now
+		if visible_now:
+			fog_cell_explored[fog_index] = true
 
 
 func _squad_visible_to_player(squad: Dictionary) -> bool:
@@ -1364,6 +1396,10 @@ func _draw() -> void:
 		if cover_type == "crate":
 			draw_line(rect.position + Vector2(4, 4), rect.end - Vector2(4, 4), Color("#9b815b"), 2.0)
 			draw_line(Vector2(rect.end.x - 4, rect.position.y + 4), Vector2(rect.position.x + 4, rect.end.y - 4), Color("#9b815b"), 2.0)
+	for fog_index in range(fog_cells.size()):
+		if not fog_cell_visible[fog_index]:
+			var fog_alpha := 0.48 if fog_cell_explored[fog_index] else 0.88
+			draw_rect(fog_cells[fog_index], Color("#080d10", fog_alpha))
 	var objective_color := Color("#d9d4a0")
 	if objective_owner == PLAYER:
 		objective_color = CLONE_COLOR
@@ -1588,11 +1624,12 @@ func _draw() -> void:
 			"Étiquettes de cohésion; contacts perdus : repère 9 s; éclaireurs voient loin",
 			"F2 : choisir une mission; ← / → : parcourir; Entrée : lancer",
 			"Sacs laissent passer 55% des dégâts; caisses 70%; murs/bunkers bloquent",
+			"Terrain inexploré obscurci; terrain connu reste assombri hors de vision",
 			"WASD / flèches : caméra; clic milieu : glisser; molette : zoom; F : recentrer",
 			"Espace : pause; V : vitesse normale / double; R : rejouer; N : mission suivante après résultat",
 		]
 		for i in range(help_lines.size()):
-			draw_string(font, Vector2(330, 230 + i * 27), help_lines[i], HORIZONTAL_ALIGNMENT_LEFT, 620, 15, Color("#dce4df"))
+			draw_string(font, Vector2(330, 230 + i * 25), help_lines[i], HORIZONTAL_ALIGNMENT_LEFT, 620, 15, Color("#dce4df"))
 		draw_string(font, Vector2(330, 545), "F1 ou Échap pour fermer", HORIZONTAL_ALIGNMENT_LEFT, 620, 13, Color("#9ad7d0"))
 	if paused and not battle_over and not help_open:
 		draw_rect(Rect2(0, 0, 1280, 720), Color(0.02, 0.03, 0.04, 0.28))
