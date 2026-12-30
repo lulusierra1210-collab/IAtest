@@ -39,7 +39,7 @@ La bataille utilise des formes de remplacement sur un terrain en tuiles isométr
 
 Les missions 2 et 3 déclenchent des renforts à des moments précis. Le compte à rebours est visible dans l'interface, et l'élimination des droïdes ne termine pas la bataille tant qu'une vague ennemie reste programmée.
 
-Le brouillard de guerre obscurcit les zones jamais explorées et assombrit les zones déjà connues hors de vision. Il masque les droïdes hors de portée visuelle ou derrière un couvert opaque. Les éclaireurs de la mission 3 repèrent les ennemis à plus grande distance. Après la perte de vision, les dernières positions détectées restent marquées en orange pendant 9 secondes; ces repères ne peuvent pas être ciblés.
+Le brouillard de guerre obscurcit les zones jamais explorées et assombrit les zones déjà connues hors de vision, sur la carte comme sur la mini-carte. Il masque les droïdes hors de portée visuelle ou derrière un couvert opaque. Les éclaireurs de la mission 3 repèrent les ennemis à plus grande distance. Après la perte de vision, les dernières positions détectées restent marquées en orange pendant 9 secondes; ces repères ne peuvent pas être ciblés.
 
 ## Modifier le scénario
 
