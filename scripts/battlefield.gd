@@ -15,6 +15,7 @@ const UNIT_PROFILES := {
 	"leader": {"range": 160.0, "damage": 12.0, "close_damage": 12.0, "suppression": 0.18, "magazine": 12, "reload": 2.0, "cooldown": 1.55},
 	"rifle": {"range": 170.0, "damage": 13.0, "close_damage": 13.0, "suppression": 0.18, "magazine": 12, "reload": 2.0, "cooldown": 1.55},
 	"long": {"range": 195.0, "damage": 15.0, "close_damage": 15.0, "suppression": 0.18, "magazine": 12, "reload": 2.0, "cooldown": 1.65},
+	"scout": {"range": 180.0, "damage": 11.0, "close_damage": 11.0, "suppression": 0.14, "magazine": 14, "reload": 1.8, "cooldown": 1.5},
 	"short": {"range": 130.0, "damage": 8.0, "close_damage": 16.0, "suppression": 0.18, "magazine": 12, "reload": 2.0, "cooldown": 1.35},
 	"heavy": {"range": 205.0, "damage": 18.0, "close_damage": 18.0, "suppression": 0.28, "magazine": 8, "reload": 2.4, "cooldown": 1.15},
 }
@@ -117,6 +118,7 @@ func _start_scenario(scenario_index: int) -> void:
 		default_group_number += 1
 		if default_group_number > 4:
 			break
+	_refresh_player_visibility()
 
 
 func _player_squad_index(ordinal: int) -> int:
@@ -329,6 +331,7 @@ func _add_squad(team: int, center: Vector2, label: String, count: int, role: Str
 			"facing": (objective_position - center).normalized(),
 			"hp": 100.0, "suppression": 0.0, "cooldown": randf_range(0.1, 0.8),
 			"role": soldier_role, "fireteam": i % 2, "ammo": magazine, "max_ammo": magazine, "reload": 0.0, "alive": true,
+			"visible_to_player": team == PLAYER,
 			"wounded": false, "bleedout": 0.0,
 		})
 	var opening_order := objective_position if team == ENEMY else center
@@ -374,8 +377,11 @@ func _process(delta: float) -> void:
 		squad.rally_flash = maxf(0.0, float(squad.get("rally_flash", 0.0)) - delta)
 		var target_squad_index := int(squad.get("target_squad", -1))
 		if target_squad_index >= 0 and target_squad_index < squads.size() and squads[target_squad_index].team != squad.team and _active_count(squads[target_squad_index]) > 0:
-			squad.order = _squad_center(squads[target_squad_index]) + squad.get("target_offset", Vector2.ZERO)
-			squad.has_order = true
+			var target_squad: Dictionary = squads[target_squad_index]
+			if squad.team != PLAYER or target_squad.team != ENEMY or _squad_visible_to_player(target_squad):
+				var target_center := _visible_squad_center_to_player(target_squad) if squad.team == PLAYER and target_squad.team == ENEMY else _squad_center(target_squad)
+				squad.order = target_center + squad.get("target_offset", Vector2.ZERO)
+				squad.has_order = true
 		elif target_squad_index >= 0:
 			squad.target_squad = -1
 			squad.target_offset = Vector2.ZERO
@@ -402,7 +408,7 @@ func _process(delta: float) -> void:
 			if squad.ai_state == "advance":
 				var enemy_target := visible_enemy_index
 				if enemy_target >= 0:
-					var player_center := _squad_center(squads[enemy_target])
+					var player_center := _visible_squad_center_from(squad, squads[enemy_target])
 					if not squad.has_order or squad.order.distance_to(player_center) > 90.0:
 						squad.order = player_center + Vector2(-105, (si - 2) * 55)
 						squad.command = "attack_move"
@@ -449,7 +455,7 @@ func _process(delta: float) -> void:
 				_process_medic(si, ui, squad, unit, delta)
 				squad.units[ui] = unit
 				continue
-			var target := _nearest_visible_enemy(unit.pos, squad.team, int(squad.get("target_squad", -1)))
+			var target := _nearest_visible_enemy(unit.pos, squad.team, int(squad.get("target_squad", -1)), _vision_range(str(unit.role)))
 			if not target.is_empty():
 				unit.facing = (target.pos - unit.pos).normalized()
 			var target_range := _weapon_range(unit.role)
@@ -482,6 +488,7 @@ func _process(delta: float) -> void:
 				unit.pos = _clamp_world_position(unit.pos.move_toward(destination, speed * delta))
 			squad.units[ui] = unit
 		squads[si] = squad
+	_refresh_player_visibility()
 	queue_redraw()
 
 
@@ -733,7 +740,81 @@ func _nearest_enemy_unit(from: Vector2, team: int) -> Dictionary:
 	return best
 
 
-func _nearest_visible_enemy(from: Vector2, team: int, preferred_squad: int = -1) -> Dictionary:
+func _vision_range(role: String) -> float:
+	if role == "scout":
+		return 600.0
+	if role == "long":
+		return 500.0
+	return 430.0
+
+
+func _position_visible_to_player(position: Vector2) -> bool:
+	for squad in squads:
+		if squad.team != PLAYER:
+			continue
+		for observer in squad.units:
+			if not observer.alive or observer.wounded:
+				continue
+			var distance: float = observer.pos.distance_to(position)
+			if distance <= _vision_range(str(observer.role)) and _has_line_of_sight(observer.pos, position):
+				return true
+	return false
+
+
+func _refresh_player_visibility() -> void:
+	for squad_index in range(squads.size()):
+		var squad: Dictionary = squads[squad_index]
+		for unit_index in range(squad.units.size()):
+			var unit: Dictionary = squad.units[unit_index]
+			unit.visible_to_player = squad.team == PLAYER or _position_visible_to_player(unit.pos)
+			squad.units[unit_index] = unit
+		squads[squad_index] = squad
+
+
+func _squad_visible_to_player(squad: Dictionary) -> bool:
+	if squad.team == PLAYER:
+		return true
+	for unit in squad.units:
+		if bool(unit.get("visible_to_player", false)):
+			return true
+	return false
+
+
+func _visible_active_count(squad: Dictionary) -> int:
+	var count := 0
+	for unit in squad.units:
+		if unit.alive and not unit.wounded and bool(unit.get("visible_to_player", false)):
+			count += 1
+	return count
+
+
+func _visible_squad_center_to_player(squad: Dictionary) -> Vector2:
+	var center := Vector2.ZERO
+	var count := 0
+	for unit in squad.units:
+		if bool(unit.get("visible_to_player", false)):
+			center += unit.pos
+			count += 1
+	return center / float(maxi(1, count))
+
+
+func _visible_squad_center_from(observer_squad: Dictionary, target_squad: Dictionary) -> Vector2:
+	var center := Vector2.ZERO
+	var count := 0
+	for target in target_squad.units:
+		if not target.alive or target.wounded:
+			continue
+		for observer in observer_squad.units:
+			if not observer.alive or observer.wounded:
+				continue
+			if observer.pos.distance_to(target.pos) <= _vision_range(str(observer.role)) and _has_line_of_sight(observer.pos, target.pos):
+				center += target.pos
+				count += 1
+				break
+	return center / float(maxi(1, count))
+
+
+func _nearest_visible_enemy(from: Vector2, team: int, preferred_squad: int = -1, vision_range: float = 430.0) -> Dictionary:
 	if preferred_squad >= 0 and preferred_squad < squads.size() and squads[preferred_squad].team != team:
 		var preferred_target: Dictionary = {}
 		var preferred_distance := INF
@@ -741,7 +822,7 @@ func _nearest_visible_enemy(from: Vector2, team: int, preferred_squad: int = -1)
 			if not unit.alive or unit.wounded:
 				continue
 			var distance: float = from.distance_to(unit.pos)
-			if distance < preferred_distance and _has_line_of_sight(from, unit.pos):
+			if distance <= vision_range and distance < preferred_distance and bool(unit.get("visible_to_player", true)) and _has_line_of_sight(from, unit.pos):
 				preferred_distance = distance
 				preferred_target = unit
 		return preferred_target
@@ -754,7 +835,7 @@ func _nearest_visible_enemy(from: Vector2, team: int, preferred_squad: int = -1)
 			if not unit.alive or unit.wounded:
 				continue
 			var distance: float = from.distance_to(unit.pos)
-			if distance < best_distance and _has_line_of_sight(from, unit.pos):
+			if distance <= vision_range and distance < best_distance and bool(unit.get("visible_to_player", true)) and _has_line_of_sight(from, unit.pos):
 				best_distance = distance
 				best = unit
 	return best
@@ -773,7 +854,7 @@ func _visible_enemy_squad(index: int) -> int:
 				if not target.alive or target.wounded:
 					continue
 				var distance: float = observer.pos.distance_to(target.pos)
-				if distance <= 430.0 and distance < best_distance and _has_line_of_sight(observer.pos, target.pos):
+				if distance <= _vision_range(str(observer.role)) and distance < best_distance and _has_line_of_sight(observer.pos, target.pos):
 					best_distance = distance
 					best_index = i
 	return best_index
@@ -1007,7 +1088,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					if enemy_target >= 0 and not event.shift_pressed:
 						squads[squad_index].target_squad = enemy_target
 						squads[squad_index].target_offset = formation_offset
-						squads[squad_index].order = _squad_center(squads[enemy_target]) + formation_offset
+						squads[squad_index].order = _visible_squad_center_to_player(squads[enemy_target]) + formation_offset
 						squads[squad_index].waypoints.clear()
 						squads[squad_index].has_order = true
 					elif event.shift_pressed and squads[squad_index].has_order:
@@ -1206,6 +1287,8 @@ func _enemy_squad_at(point: Vector2, team: int) -> int:
 		for unit in squads[squad_index].units:
 			if not unit.alive or unit.wounded:
 				continue
+			if team == PLAYER and not bool(unit.get("visible_to_player", false)):
+				continue
 			var distance: float = point.distance_to(unit.pos)
 			if distance < nearest_distance:
 				nearest_distance = distance
@@ -1277,6 +1360,8 @@ func _draw() -> void:
 	draw_rect(Rect2(objective_position - Vector2(12, 12), Vector2(24, 24)), Color("#344148"))
 	for i in range(squads.size()):
 		var squad: Dictionary = squads[i]
+		if squad.team == ENEMY and not _squad_visible_to_player(squad):
+			continue
 		var color := CLONE_COLOR if squad.team == PLAYER else DROID_COLOR
 		var is_focused_target := false
 		for selected_index in selected_squads:
@@ -1284,8 +1369,11 @@ func _draw() -> void:
 				is_focused_target = true
 				break
 		if is_focused_target:
-			draw_arc(_squad_center(squad), 18.0, 0.0, TAU, 32, Color("#f28a3b"), 2.5)
+			var focused_center := _visible_squad_center_to_player(squad) if squad.team == ENEMY else _squad_center(squad)
+			draw_arc(focused_center, 18.0, 0.0, TAU, 32, Color("#f28a3b"), 2.5)
 		for unit in squad.units:
+			if squad.team == ENEMY and not bool(unit.get("visible_to_player", false)):
+				continue
 			if not unit.alive:
 				# Downed soldiers remain visible as battlefield state.
 				draw_circle(unit.pos, 5.0, Color("#453b3b"))
@@ -1306,10 +1394,17 @@ func _draw() -> void:
 				unit_color = Color("#eee8d7") if squad.team == PLAYER else Color("#d9cbb9")
 			elif unit.role == "medic":
 				unit_color = Color("#98d7a2") if squad.team == PLAYER else Color("#c7a19a")
+			elif unit.role == "scout":
+				unit_color = Color("#83e4b7") if squad.team == PLAYER else Color("#8fb99d")
 			elif unit.role == "heavy":
 				unit_color = Color("#eed27b") if squad.team == PLAYER else Color("#e9a47b")
 			if unit.role == "heavy":
 				draw_rect(Rect2(unit.pos - Vector2(3.5, 3.5), Vector2(7.0, 7.0)), unit_color)
+			elif unit.role == "scout":
+				draw_line(unit.pos + Vector2(0.0, -5.0), unit.pos + Vector2(5.0, 0.0), unit_color, 2.0)
+				draw_line(unit.pos + Vector2(5.0, 0.0), unit.pos + Vector2(0.0, 5.0), unit_color, 2.0)
+				draw_line(unit.pos + Vector2(0.0, 5.0), unit.pos + Vector2(-5.0, 0.0), unit_color, 2.0)
+				draw_line(unit.pos + Vector2(-5.0, 0.0), unit.pos + Vector2(0.0, -5.0), unit_color, 2.0)
 			else:
 				draw_circle(unit.pos, 4.0, unit_color)
 			if unit.role == "medic":
@@ -1344,21 +1439,34 @@ func _draw() -> void:
 	for status_squad in squads:
 		if _living_count(status_squad) <= 0:
 			continue
-		var squad_screen_center := _world_to_screen(_squad_center(status_squad))
-		var readiness_percent := _readiness(status_squad)
-		var readiness_color := Color("#82c99a")
-		if readiness_percent <= 35:
-			readiness_color = Color("#e57362")
-		elif readiness_percent <= 65:
-			readiness_color = Color("#f0c45f")
-		var status_banner := Rect2(squad_screen_center + Vector2(-62.0, -42.0), Vector2(124.0, 26.0))
+		if status_squad.team == ENEMY and not _squad_visible_to_player(status_squad):
+			continue
+		var status_center := _visible_squad_center_to_player(status_squad) if status_squad.team == ENEMY else _squad_center(status_squad)
+		var squad_screen_center := _world_to_screen(status_center)
 		var team_color := CLONE_COLOR if status_squad.team == PLAYER else DROID_COLOR
+		var status_text := ""
+		var status_bar_color := team_color
+		var status_bar_fill := 114.0
+		if status_squad.team == PLAYER:
+			var readiness_percent := _readiness(status_squad)
+			status_bar_color = Color("#82c99a")
+			if readiness_percent <= 35:
+				status_bar_color = Color("#e57362")
+			elif readiness_percent <= 65:
+				status_bar_color = Color("#f0c45f")
+			status_bar_fill = 114.0 * readiness_percent / 100.0
+			status_text = str(status_squad.name) + " " + str(_living_count(status_squad)) + "/" + str(status_squad.units.size()) + " · " + str(readiness_percent) + "%"
+		else:
+			var visible_contacts := _visible_active_count(status_squad)
+			if visible_contacts <= 0:
+				continue
+			status_text = "contacts repérés : " + str(visible_contacts)
+		var status_banner := Rect2(squad_screen_center + Vector2(-62.0, -42.0), Vector2(124.0, 26.0))
 		draw_rect(status_banner, Color("#101719", 0.84))
 		draw_rect(status_banner, Color(team_color, 0.72), false, 1.0)
-		var status_text := str(status_squad.name) + " " + str(_living_count(status_squad)) + "/" + str(status_squad.units.size()) + " · " + str(readiness_percent) + "%"
 		draw_string(font, status_banner.position + Vector2(5.0, 11.0), status_text, HORIZONTAL_ALIGNMENT_LEFT, 114.0, 8, Color("#edf1e8"))
 		draw_rect(Rect2(status_banner.position + Vector2(5.0, 17.0), Vector2(114.0, 4.0)), Color("#263238"))
-		draw_rect(Rect2(status_banner.position + Vector2(5.0, 17.0), Vector2(114.0 * readiness_percent / 100.0, 4.0)), readiness_color)
+		draw_rect(Rect2(status_banner.position + Vector2(5.0, 17.0), Vector2(status_bar_fill, 4.0)), status_bar_color)
 	var objective_screen_position := _world_to_screen(objective_position)
 	var objective_label_position := objective_screen_position + Vector2(-70.0, -42.0)
 	draw_rect(Rect2(objective_label_position, Vector2(140.0, 20.0)), Color("#101719", 0.78))
@@ -1378,7 +1486,7 @@ func _draw() -> void:
 		draw_string(font, Vector2(24, 79), _role_summary(current), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c7d7d0"))
 		var command_text := _command_label(current.command)
 		var focused_target := int(current.get("target_squad", -1))
-		if focused_target >= 0 and focused_target < squads.size() and _active_count(squads[focused_target]) > 0:
+		if focused_target >= 0 and focused_target < squads.size() and _active_count(squads[focused_target]) > 0 and (squads[focused_target].team != ENEMY or _squad_visible_to_player(squads[focused_target])):
 			command_text += " · cible " + str(squads[focused_target].name)
 		if current.bound_active:
 			command_text += "   ·   équipe mobile " + str(current.bound_team + 1)
@@ -1438,7 +1546,7 @@ func _draw() -> void:
 			"Clic droit sur le terrain : avancer et engager; sur un ennemi : concentrer le feu",
 			"Maj + clic droit : ajouter un waypoint à l’ordre",
 			"O : capturer le point; C : ligne / colonne; H : tenir; T : repli; G : feu libre / suspendu; L : recharger; Y : rallier",
-			"Étiquettes d’escouade : effectif et cohésion; vert, ambre, rouge",
+			"Étiquettes : effectif et cohésion; éclaireurs : vision étendue",
 			"F2 : choisir une mission; ← / → : parcourir; Entrée : lancer",
 			"WASD / flèches : caméra; clic milieu : glisser; molette : zoom; F : recentrer",
 			"Espace : pause; V : vitesse normale / double; R : rejouer; N : mission suivante après résultat",
@@ -1516,7 +1624,10 @@ func _draw_minimap() -> void:
 		var squad: Dictionary = squads[squad_index]
 		if _living_count(squad) == 0:
 			continue
-		var dot := _projected_to_minimap(_world_to_projected(_squad_center(squad)))
+		if squad.team == ENEMY and not _squad_visible_to_player(squad):
+			continue
+		var visible_center := _visible_squad_center_to_player(squad) if squad.team == ENEMY else _squad_center(squad)
+		var dot := _projected_to_minimap(_world_to_projected(visible_center))
 		var color := CLONE_COLOR if squad.team == PLAYER else DROID_COLOR
 		draw_circle(dot, 3.0, color)
 		for selected_index in selected_squads:
@@ -1562,9 +1673,9 @@ func _role_summary(squad: Dictionary) -> String:
 	for unit in squad.units:
 		if unit.alive:
 			counts[unit.role] = counts.get(unit.role, 0) + 1
-	var labels := {"leader": "chef", "medic": "médecin", "long": "longue portée", "short": "courte portée", "rifle": "fusiliers", "heavy": "appui lourd"}
+	var labels := {"leader": "chef", "medic": "médecin", "scout": "éclaireurs", "long": "longue portée", "short": "courte portée", "rifle": "fusiliers", "heavy": "appui lourd"}
 	var summary: Array[String] = []
-	for role in ["leader", "medic", "long", "short", "rifle", "heavy"]:
+	for role in ["leader", "medic", "scout", "long", "short", "rifle", "heavy"]:
 		if counts.has(role):
 			summary.append(labels[role] + " " + str(counts[role]))
 	return "   ·   ".join(summary)
