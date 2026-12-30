@@ -1089,6 +1089,16 @@ func _battle_survivor_text() -> String:
 	return "Clones : " + str(player_survivors) + " (" + str(player_wounded) + " blessés)   ·   Droïdes : " + str(enemy_survivors) + " (" + str(enemy_wounded) + " blessés)"
 
 
+func _battle_squad_result_text() -> String:
+	var squad_results: Array[String] = []
+	for squad in squads:
+		if squad.team != PLAYER:
+			continue
+		var squad_name := str(squad.name).replace("Clones — ", "")
+		squad_results.append(squad_name + " " + str(_living_count(squad)) + "/" + str(squad.units.size()) + " · blessés " + str(_wounded_count(squad)))
+	return "Escouades : " + "   |   ".join(squad_results)
+
+
 func _record_mission_victory() -> void:
 	mission_victories += 1
 	if mission_best_time <= 0.0 or elapsed < mission_best_time:
@@ -1678,9 +1688,10 @@ func _draw() -> void:
 		draw_rect(Rect2(0, 0, 1280, 720), Color(0.02, 0.03, 0.04, 0.55))
 		draw_string(font, Vector2(0, 355), result_text, HORIZONTAL_ALIGNMENT_CENTER, 1280, 30, Color.WHITE)
 		draw_string(font, Vector2(0, 389), _battle_time_text() + "   ·   " + _battle_survivor_text(), HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
-		draw_string(font, Vector2(0, 419), _battle_record_text(), HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
-		draw_string(font, Vector2(0, 449), _campaign_record_text(), HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
-		draw_string(font, Vector2(0, 479), "R : rejouer   ·   N : mission suivante", HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
+		draw_string(font, Vector2(0, 419), _battle_squad_result_text(), HORIZONTAL_ALIGNMENT_CENTER, 1280, 14, Color("#f0c45f"))
+		draw_string(font, Vector2(0, 449), _battle_record_text(), HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
+		draw_string(font, Vector2(0, 479), _campaign_record_text(), HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
+		draw_string(font, Vector2(0, 509), "R : rejouer   ·   N : mission suivante", HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
 	if mission_select_open:
 		_draw_mission_selector()
 
