@@ -1609,6 +1609,13 @@ func _draw() -> void:
 			var selected: Dictionary = squads[squad_index]
 			if not selected.has_order:
 				continue
+			for unit_index in range(selected.units.size()):
+				var preview_unit: Dictionary = selected.units[unit_index]
+				if not preview_unit.alive:
+					continue
+				var slot_position := _world_to_screen(_formation_point(selected, unit_index))
+				var slot_color := Color("#f28a3b", 0.78) if preview_unit.role == "leader" else Color("#9ad7d0", 0.48)
+				draw_circle(slot_position, 4.0, slot_color)
 			var squad_center := _world_to_screen(_squad_center(selected))
 			var order_point := _world_to_screen(selected.order)
 			var order_color := Color("#d9e3a0")
@@ -1651,6 +1658,7 @@ func _draw() -> void:
 			"Clic droit sur le terrain : avancer et engager; sur un ennemi : concentrer le feu",
 			"Maj + clic droit : ajouter un waypoint à l’ordre",
 			"O : capturer le point; C : ligne / colonne / coin; H : tenir; T : repli; G : feu libre / suspendu; L : recharger; Y : rallier",
+			"Postes de formation translucides; poste du chef en orange",
 			"Étiquettes de cohésion; contacts perdus : repère 9 s; éclaireurs voient loin",
 			"F2 : choisir une mission; ← / → : parcourir; Entrée : lancer",
 			"Sacs laissent passer 55% des dégâts; caisses 70%; murs/bunkers bloquent",
