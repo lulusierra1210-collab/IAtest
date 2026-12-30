@@ -17,7 +17,8 @@ Ouvre ce dossier dans Godot 4.8 ou plus récent, puis lance `scenes/battlefield.
 - `Ctrl` + clic gauche ou glisser : ajouter ou retirer des escouades de la sélection
 - Clic droit : donner un ordre de déplacement; sur une escouade ennemie, concentrer les tirs; sinon, tir automatique à portée
 - `Maj` + clic droit : ajouter un waypoint à l'ordre de déplacement
-- Molette : zoomer; clic du milieu ou `WASD` / flèches : déplacer la caméra
+- `E` puis clic gauche : lancer une grenade (`Maj` pour enchaîner, clic droit ou `Échap` pour annuler)
+- Molette : zoomer; clic du milieu, `ZQSD` (AZERTY) / `WASD` (QWERTY) ou flèches : déplacer la caméra
 - `F` : recentrer la caméra sur le groupe d'escouades sélectionné
 - `H` : tenir la position; `T` : repli vers le point de départ
 - `G` : basculer entre feu libre et tir suspendu
@@ -25,7 +26,7 @@ Ouvre ce dossier dans Godot 4.8 ou plus récent, puis lance `scenes/battlefield.
 - `Y` : le chef rallie son escouade et réduit sa suppression (recharge de 24 s)
 - `O` : ordonner aux escouades sélectionnées de capturer le point
 - `C` : faire défiler les formations ligne, colonne et coin pour toutes les escouades sélectionnées; leur orientation suit le déplacement et les postes prévus apparaissent au sol, celui du chef en orange
-- `Échap` : désélectionner toutes les escouades
+- `Échap` : annuler la visée de grenade, sinon désélectionner toutes les escouades
 - `F1` : afficher ou fermer le guide des commandes
 - `F2` : choisir une mission; `←` / `→` parcourent les missions, `Entrée` lance celle qui est affichée
 - `Espace` : mettre la simulation en pause; `V` : vitesse normale ou double
@@ -40,6 +41,23 @@ La bataille utilise des formes de remplacement sur un terrain en tuiles isométr
 Les missions 2, 3 et 4 déclenchent des renforts à des moments précis. Le compte à rebours précise leur camp, et l'élimination des droïdes ne termine pas la bataille tant qu'une vague ennemie reste programmée. La mission 4 impose une prise puis 60 secondes de défense du relais sous trois vagues ennemies; un détachement de clones rejoint aussi le combat et se sélectionne à son arrivée.
 
 Le brouillard de guerre obscurcit les zones jamais explorées et assombrit les zones déjà connues hors de vision, sur la carte comme sur la mini-carte. Il masque les droïdes hors de portée visuelle ou derrière un couvert opaque. Les éclaireurs de la mission 3 repèrent les ennemis à plus grande distance. Après la perte de vision, les dernières positions détectées restent marquées en orange pendant 9 secondes; ces repères ne peuvent pas être ciblés.
+
+## Grenades
+
+Dans une escouade standard, les trois soldats à arme longue et les trois à arme courte portent une grenade chacun. Le chef, le médecin, les lourds, les éclaireurs, les fusiliers de renfort et les droïdes n'en ont pas. Après `E`, le porteur disponible le plus proche de la cible lance. L'explosion touche tout le monde dans son rayon, clones compris. Les murs et bunkers arrêtent le souffle; les sacs de sable et caisses l'atténuent seulement s'ils sont entre le point d'impact et le soldat. Les valeurs, provisoires, sont dans `data/grenade.json`; le nombre de grenades par rôle est dans `data/unit_profiles.json`.
+
+## Couvert et déplacement
+
+Un soldat fortement supprimé rejoint un abri proche s'il en existe un, et y reste jusqu'à ce que la pression retombe. Un tireur collé à un sac de sable ou à une caisse tire par-dessus sans pénalité, alors que la cible située derrière reste protégée. Les soldats contournent les obstacles par leurs coins (`scripts/navigation.gd`). Une escouade repliée riposte une fois arrivée.
+
+## Tests
+
+```
+godot --headless --path . --import
+godot --headless --path . -s tests/run_tests.gd
+```
+
+Ils chargent les quatre missions, vérifient les trajets, le couvert, les grenades et les entrées clavier, puis jouent chaque bataille jusqu'au bout. GitHub les lance à chaque envoi (`.github/workflows/tests.yml`). Après toute modification du code, lance-les : un script GDScript qui ne compile pas donne un écran vide.
 
 ## Modifier le scénario
 

@@ -6,7 +6,8 @@
     "suppression": 0.0,
     "magazine": 0,
     "reload": 0.0,
-    "cooldown": 0.0
+    "cooldown": 0.0,
+    "grenades": 0
   },
   "leader": {
     "range": 160.0,
@@ -15,7 +16,8 @@
     "suppression": 0.18,
     "magazine": 12,
     "reload": 2.0,
-    "cooldown": 1.55
+    "cooldown": 1.55,
+    "grenades": 0
   },
   "rifle": {
     "range": 170.0,
@@ -24,7 +26,8 @@
     "suppression": 0.18,
     "magazine": 12,
     "reload": 2.0,
-    "cooldown": 1.55
+    "cooldown": 1.55,
+    "grenades": 0
   },
   "long": {
     "range": 195.0,
@@ -33,7 +36,8 @@
     "suppression": 0.18,
     "magazine": 12,
     "reload": 2.0,
-    "cooldown": 1.65
+    "cooldown": 1.65,
+    "grenades": 1
   },
   "scout": {
     "range": 180.0,
@@ -42,7 +46,8 @@
     "suppression": 0.14,
     "magazine": 14,
     "reload": 1.8,
-    "cooldown": 1.5
+    "cooldown": 1.5,
+    "grenades": 0
   },
   "short": {
     "range": 130.0,
@@ -51,7 +56,8 @@
     "suppression": 0.18,
     "magazine": 12,
     "reload": 2.0,
-    "cooldown": 1.35
+    "cooldown": 1.35,
+    "grenades": 1
   },
   "heavy": {
     "range": 205.0,
@@ -60,6 +66,7 @@
     "suppression": 0.28,
     "magazine": 8,
     "reload": 2.4,
-    "cooldown": 1.15
+    "cooldown": 1.15,
+    "grenades": 0
   }
 }
