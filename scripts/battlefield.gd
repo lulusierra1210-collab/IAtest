@@ -468,8 +468,9 @@ func _process(delta: float) -> void:
 					unit.ammo -= 1
 					var distance := unit.pos.distance_to(target.pos)
 					var damage_multiplier := enemy_damage_multiplier if squad.team == ENEMY else 1.0
-					target.hp -= _weapon_damage(unit.role, distance) * damage_multiplier
-					target.suppression = minf(1.0, target.suppression + _profile(unit.role).suppression * damage_multiplier)
+					var cover_multiplier := _cover_damage_multiplier(unit.pos, target.pos)
+					target.hp -= _weapon_damage(unit.role, distance) * damage_multiplier * cover_multiplier
+					target.suppression = minf(1.0, target.suppression + _profile(unit.role).suppression * damage_multiplier * cover_multiplier)
 					tracers.append({"from": unit.pos, "to": target.pos, "color": CLONE_COLOR if squad.team == PLAYER else DROID_COLOR, "ttl": 0.12})
 					if target.hp <= 0.0:
 						target.hp = 1.0
@@ -717,12 +718,29 @@ func _cover_position(from: Vector2, destination: Vector2, threat: Vector2) -> Ve
 
 
 func _has_line_of_sight(a: Vector2, b: Vector2) -> bool:
-	for rect in cover:
-		var steps := int(a.distance_to(b) / 12.0)
-		for step in range(1, steps):
-			if rect.has_point(a.lerp(b, float(step) / float(steps))):
-				return false
+	for cover_index in range(cover.size()):
+		var cover_type := cover_types[cover_index] if cover_index < cover_types.size() else "wall"
+		if cover_type == "sandbag" or cover_type == "crate":
+			continue
+		if _segment_hits_rect(a, b, cover[cover_index]):
+			return false
 	return true
+
+
+func _cover_damage_multiplier(a: Vector2, b: Vector2) -> float:
+	var multiplier := 1.0
+	for cover_index in range(cover.size()):
+		if not _segment_hits_rect(a, b, cover[cover_index]):
+			continue
+		var cover_type := cover_types[cover_index] if cover_index < cover_types.size() else "wall"
+		match cover_type:
+			"sandbag":
+				multiplier *= 0.55
+			"crate":
+				multiplier *= 0.7
+			_:
+				return 0.0
+	return multiplier
 
 
 func _nearest_enemy_unit(from: Vector2, team: int) -> Dictionary:
@@ -1567,11 +1585,12 @@ func _draw() -> void:
 			"O : capturer le point; C : ligne / colonne; H : tenir; T : repli; G : feu libre / suspendu; L : recharger; Y : rallier",
 			"Étiquettes de cohésion; contacts perdus : repère 9 s; éclaireurs voient loin",
 			"F2 : choisir une mission; ← / → : parcourir; Entrée : lancer",
+			"Sacs laissent passer 55% des dégâts; caisses 70%; murs/bunkers bloquent",
 			"WASD / flèches : caméra; clic milieu : glisser; molette : zoom; F : recentrer",
 			"Espace : pause; V : vitesse normale / double; R : rejouer; N : mission suivante après résultat",
 		]
 		for i in range(help_lines.size()):
-			draw_string(font, Vector2(330, 230 + i * 30), help_lines[i], HORIZONTAL_ALIGNMENT_LEFT, 620, 15, Color("#dce4df"))
+			draw_string(font, Vector2(330, 230 + i * 27), help_lines[i], HORIZONTAL_ALIGNMENT_LEFT, 620, 15, Color("#dce4df"))
 		draw_string(font, Vector2(330, 545), "F1 ou Échap pour fermer", HORIZONTAL_ALIGNMENT_LEFT, 620, 13, Color("#9ad7d0"))
 	if paused and not battle_over and not help_open:
 		draw_rect(Rect2(0, 0, 1280, 720), Color(0.02, 0.03, 0.04, 0.28))
