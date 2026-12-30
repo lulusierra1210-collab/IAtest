@@ -1305,11 +1305,12 @@ func _draw() -> void:
 			"Clic droit sur le terrain : avancer et engager; sur un ennemi : concentrer le feu",
 			"Maj + clic droit : ajouter un waypoint à l’ordre",
 			"O : capturer le point; C : ligne / colonne; H : tenir; T : repli; G : feu libre / suspendu; L : recharger; Y : rallier",
+			"Étiquettes d’escouade : effectif et cohésion; vert, ambre, rouge",
 			"WASD / flèches : caméra; clic milieu : glisser; molette : zoom; F : recentrer",
 			"Espace : pause; V : vitesse normale / double; R : rejouer; N : mission suivante après résultat",
 		]
 		for i in range(help_lines.size()):
-			draw_string(font, Vector2(330, 230 + i * 38), help_lines[i], HORIZONTAL_ALIGNMENT_LEFT, 620, 15, Color("#dce4df"))
+			draw_string(font, Vector2(330, 230 + i * 34), help_lines[i], HORIZONTAL_ALIGNMENT_LEFT, 620, 15, Color("#dce4df"))
 		draw_string(font, Vector2(330, 545), "F1 ou Échap pour fermer", HORIZONTAL_ALIGNMENT_LEFT, 620, 13, Color("#9ad7d0"))
 	if paused and not battle_over and not help_open:
 		draw_rect(Rect2(0, 0, 1280, 720), Color(0.02, 0.03, 0.04, 0.28))
