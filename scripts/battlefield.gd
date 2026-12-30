@@ -516,6 +516,11 @@ func _update_reinforcements() -> void:
 		var wave_roles: Variant = wave.get("unit_roles", [])
 		var unit_roles: Array = wave_roles if wave_roles is Array else []
 		_add_squad(int(wave.team), wave.center, str(wave.name), int(wave.count), str(wave.role), unit_roles)
+		if int(wave.team) == PLAYER:
+			var reinforcement_index := squads.size() - 1
+			if not selected_squads.has(reinforcement_index):
+				selected_squads.append(reinforcement_index)
+			active_control_group = 0
 		wave.spawned = true
 		reinforcement_waves[wave_index] = wave
 		reinforcement_notice = "RENFORTS DROÏDES DÉTECTÉS" if int(wave.team) == ENEMY else "RENFORTS CLONES DISPONIBLES"
@@ -531,12 +536,15 @@ func _has_pending_enemy_reinforcements() -> bool:
 
 func _reinforcement_status() -> String:
 	var next_arrival := INF
+	var next_team := ENEMY
 	for wave in reinforcement_waves:
-		if not wave.spawned:
-			next_arrival = minf(next_arrival, float(wave.time))
+		if not wave.spawned and float(wave.time) < next_arrival:
+			next_arrival = float(wave.time)
+			next_team = int(wave.team)
 	if next_arrival == INF:
 		return "Renforts déployés" if not reinforcement_waves.is_empty() else ""
-	return "Renforts dans " + str(ceili(maxf(0.0, next_arrival - elapsed))) + " s"
+	var team_label := "clones" if next_team == PLAYER else "droïdes"
+	return "Renforts " + team_label + " dans " + str(ceili(maxf(0.0, next_arrival - elapsed))) + " s"
 
 
 func _magazine_size(role: String) -> int:
