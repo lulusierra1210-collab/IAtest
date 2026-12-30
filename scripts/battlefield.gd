@@ -1425,6 +1425,8 @@ func _draw() -> void:
 				continue
 			if selected_squads.has(i):
 				draw_arc(unit.pos, 10.0, 0, TAU, 28, Color(0.96, 0.9, 0.55, 0.78), 1.5)
+				if unit.role == "scout":
+					draw_arc(unit.pos, _vision_range("scout"), 0.0, TAU, 48, Color("#83e4b7", 0.16), 1.0)
 			draw_circle(unit.pos, 6.0, color.darkened(0.35))
 			var unit_color := color
 			if unit.role == "leader":
