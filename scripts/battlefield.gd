@@ -4,6 +4,7 @@ const MAP_SIZE := Vector2(2000.0, 1600.0)
 const MAP_BOUNDS := Vector2(1800.0, 900.0)
 const MINIMAP_RECT := Rect2(1080.0, 560.0, 180.0, 100.0)
 const SCENARIO_PATHS := ["res://data/first_battle.json", "res://data/second_battle.json", "res://data/third_battle.json"]
+const PROGRESS_PATH := "user://galactic_front_progress.cfg"
 const BLEEDOUT_SECONDS := 18.0
 const PLAYER := 0
 const ENEMY := 1
@@ -52,16 +53,23 @@ var scenario_title := "Relais de Kestrel"
 var objective_name := "Relais"
 var current_scenario_index := 0
 var enemy_damage_multiplier := 1.0
+var progress_config := ConfigFile.new()
+var mission_best_time := 0.0
+var mission_victories := 0
 
 
 func _ready() -> void:
 	font = ThemeDB.fallback_font
 	_load_unit_profiles()
+	progress_config.load(PROGRESS_PATH)
 	_start_scenario(0)
 
 
 func _start_scenario(scenario_index: int) -> void:
 	current_scenario_index = posmod(scenario_index, SCENARIO_PATHS.size())
+	var mission_section := "mission_" + str(current_scenario_index + 1)
+	mission_best_time = float(progress_config.get_value(mission_section, "best_time", 0.0))
+	mission_victories = int(progress_config.get_value(mission_section, "victories", 0))
 	squads.clear()
 	cover.clear()
 	cover_types.clear()
@@ -708,6 +716,8 @@ func _check_victory() -> void:
 	if not enemy_alive or not player_alive:
 		battle_over = true
 		result_text = "Victoire de la République — droïdes neutralisés" if player_alive else "Défaite de la République — escouades neutralisées"
+		if player_alive:
+			_record_mission_victory()
 
 
 func _update_objective(delta: float) -> void:
@@ -730,6 +740,8 @@ func _update_objective(delta: float) -> void:
 		if objective_hold_time >= objective_hold_seconds:
 			battle_over = true
 			result_text = "Victoire de la République — poste tenu" if team == PLAYER else "Défaite — les droïdes tiennent le poste"
+			if team == PLAYER:
+				_record_mission_victory()
 		return
 	objective_hold_time = 0.0
 	if objective_capturing_team != team:
@@ -786,6 +798,29 @@ func _battle_survivor_text() -> String:
 			enemy_survivors += _living_count(squad)
 			enemy_wounded += _wounded_count(squad)
 	return "Clones : " + str(player_survivors) + " (" + str(player_wounded) + " blessés)   ·   Droïdes : " + str(enemy_survivors) + " (" + str(enemy_wounded) + " blessés)"
+
+
+func _record_mission_victory() -> void:
+	mission_victories += 1
+	if mission_best_time <= 0.0 or elapsed < mission_best_time:
+		mission_best_time = elapsed
+	var mission_section := "mission_" + str(current_scenario_index + 1)
+	progress_config.set_value(mission_section, "best_time", mission_best_time)
+	progress_config.set_value(mission_section, "victories", mission_victories)
+	progress_config.save(PROGRESS_PATH)
+
+
+func _battle_record_text() -> String:
+	if mission_best_time <= 0.0:
+		return "Première victoire à inscrire"
+	var best_seconds := int(mission_best_time)
+	var best_minutes := str(floori(float(best_seconds) / 60.0))
+	var best_remainder := str(best_seconds % 60)
+	if best_minutes.length() < 2:
+		best_minutes = "0" + best_minutes
+	if best_remainder.length() < 2:
+		best_remainder = "0" + best_remainder
+	return "Meilleur temps : " + best_minutes + ":" + best_remainder + "   ·   Victoires : " + str(mission_victories)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -1205,7 +1240,8 @@ func _draw() -> void:
 		draw_rect(Rect2(0, 0, 1280, 720), Color(0.02, 0.03, 0.04, 0.55))
 		draw_string(font, Vector2(0, 355), result_text, HORIZONTAL_ALIGNMENT_CENTER, 1280, 30, Color.WHITE)
 		draw_string(font, Vector2(0, 389), _battle_time_text() + "   ·   " + _battle_survivor_text(), HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
-		draw_string(font, Vector2(0, 419), "R : rejouer   ·   N : mission suivante", HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
+		draw_string(font, Vector2(0, 419), _battle_record_text(), HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
+		draw_string(font, Vector2(0, 449), "R : rejouer   ·   N : mission suivante", HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
 
 
 func _world_to_screen(point: Vector2) -> Vector2:
