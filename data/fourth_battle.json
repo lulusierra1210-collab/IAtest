@@ -25,6 +25,15 @@
       "center": [1900, 800],
       "count": 7,
       "role": "rifle"
+    },
+    {
+      "time": 60.0,
+      "team": "player",
+      "name": "Clones — renforts",
+      "center": [250, 800],
+      "count": 6,
+      "role": "rifle",
+      "unit_roles": ["leader", "rifle", "rifle", "long", "short", "heavy"]
     }
   ],
   "objective": {
