@@ -58,6 +58,8 @@ var objective_capturing_team := -1
 var objective_contested := false
 var objective_progress := 0.0
 var objective_hold_time := 0.0
+var objective_player_count := 0
+var objective_enemy_count := 0
 var objective_position := Vector2(650.0, 370.0)
 var objective_capture_radius := 135.0
 var objective_hold_seconds := 20.0
@@ -99,6 +101,8 @@ func _start_scenario(scenario_index: int) -> void:
 	objective_contested = false
 	objective_progress = 0.0
 	objective_hold_time = 0.0
+	objective_player_count = 0
+	objective_enemy_count = 0
 	elapsed = 0.0
 	battle_over = false
 	paused = false
@@ -996,6 +1000,8 @@ func _update_objective(delta: float) -> void:
 		for unit in squad.units:
 			if unit.alive and not unit.wounded and unit.pos.distance_to(objective_position) <= objective_capture_radius:
 				nearby[squad.team] += 1
+	objective_player_count = nearby[PLAYER]
+	objective_enemy_count = nearby[ENEMY]
 	if nearby[PLAYER] > 0 and nearby[ENEMY] > 0:
 		objective_contested = true
 		objective_hold_time = 0.0
@@ -1601,6 +1607,7 @@ func _draw() -> void:
 	var reinforcement_text := _reinforcement_status()
 	if not reinforcement_text.is_empty():
 		draw_string(font, Vector2(1000, 100), reinforcement_text, HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#f0c45f"))
+	draw_string(font, Vector2(1000, 121), "Zone : clones " + str(objective_player_count) + " · droïdes " + str(objective_enemy_count), HORIZONTAL_ALIGNMENT_RIGHT, 250, 12, Color("#dce4df"))
 	_draw_minimap()
 	if is_selecting and drag_origin.distance_to(drag_current) > 4.0:
 		draw_rect(Rect2(drag_origin, drag_current - drag_origin).abs(), Color(0.6, 0.85, 0.8, 0.12), true)
