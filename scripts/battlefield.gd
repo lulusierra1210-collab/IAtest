@@ -823,6 +823,17 @@ func _battle_record_text() -> String:
 	return "Meilleur temps : " + best_minutes + ":" + best_remainder + "   ·   Victoires : " + str(mission_victories)
 
 
+func _campaign_record_text() -> String:
+	var completed_missions := 0
+	var total_victories := 0
+	for mission_index in range(SCENARIO_PATHS.size()):
+		var victories := int(progress_config.get_value("mission_" + str(mission_index + 1), "victories", 0))
+		if victories > 0:
+			completed_missions += 1
+			total_victories += victories
+	return "Campagne : " + str(completed_missions) + "/" + str(SCENARIO_PATHS.size()) + " missions gagnées   ·   " + str(total_victories) + " victoires"
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if help_open and not (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_F1 or event.keycode == KEY_ESCAPE)):
 		return
@@ -1245,7 +1256,8 @@ func _draw() -> void:
 		draw_string(font, Vector2(0, 355), result_text, HORIZONTAL_ALIGNMENT_CENTER, 1280, 30, Color.WHITE)
 		draw_string(font, Vector2(0, 389), _battle_time_text() + "   ·   " + _battle_survivor_text(), HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
 		draw_string(font, Vector2(0, 419), _battle_record_text(), HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
-		draw_string(font, Vector2(0, 449), "R : rejouer   ·   N : mission suivante", HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
+		draw_string(font, Vector2(0, 449), _campaign_record_text(), HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
+		draw_string(font, Vector2(0, 479), "R : rejouer   ·   N : mission suivante", HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
 
 
 func _world_to_screen(point: Vector2) -> Vector2:
