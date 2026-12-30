@@ -264,7 +264,7 @@ func _add_squad(team: int, center: Vector2, label: String, count: int, role: Str
 		opening_order += Vector2(-36.0, -28.0) if role == "rifle" else Vector2(36.0, 28.0)
 	squads.append({"team": team, "name": label, "units": soldiers, "order": opening_order,
 		"home": center, "has_order": team == ENEMY, "role": role, "command": "attack_move",
-		"formation": "line", "target_squad": -1, "target_offset": Vector2.ZERO,
+		"formation": "line", "formation_facing": (objective_position - center).normalized(), "target_squad": -1, "target_offset": Vector2.ZERO,
 		"waypoints": [], "fire_mode": "free", "ai_state": "advance", "retreat_timer": 0.0,
 		"bound_team": 0, "bound_timer": 3.0, "bound_active": false})
 
@@ -548,7 +548,17 @@ func _formation_point(squad: Dictionary, index: int) -> Vector2:
 	var col := index % columns
 	var row_count := ceili(float(squad.units.size()) / float(columns))
 	var spread := 18.0 if squad.role == "heavy" else 20.0
-	return squad.order + Vector2(col * spread - float(columns - 1) * spread * 0.5, row * 25.0 - float(row_count - 1) * 12.5)
+	var forward := squad.order - _squad_center(squad)
+	if forward.length_squared() <= 16.0:
+		forward = squad.get("formation_facing", Vector2.RIGHT)
+	if forward.length_squared() <= 0.01:
+		forward = Vector2.RIGHT
+	else:
+		forward = forward.normalized()
+	var lateral := Vector2(-forward.y, forward.x)
+	var lateral_offset := col * spread - float(columns - 1) * spread * 0.5
+	var depth_offset := row * 25.0 - float(row_count - 1) * 12.5
+	return squad.order + lateral * lateral_offset + forward * depth_offset
 
 
 func _cover_position(from: Vector2, destination: Vector2, threat: Vector2) -> Vector2:
