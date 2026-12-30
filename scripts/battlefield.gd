@@ -332,6 +332,7 @@ func _add_squad(team: int, center: Vector2, label: String, count: int, role: Str
 			"hp": 100.0, "suppression": 0.0, "cooldown": randf_range(0.1, 0.8),
 			"role": soldier_role, "fireteam": i % 2, "ammo": magazine, "max_ammo": magazine, "reload": 0.0, "alive": true,
 			"visible_to_player": team == PLAYER,
+			"last_seen_pos": Vector2.ZERO, "last_seen_time": -1.0,
 			"wounded": false, "bleedout": 0.0,
 		})
 	var opening_order := objective_position if team == ENEMY else center
@@ -767,6 +768,9 @@ func _refresh_player_visibility() -> void:
 		for unit_index in range(squad.units.size()):
 			var unit: Dictionary = squad.units[unit_index]
 			unit.visible_to_player = squad.team == PLAYER or _position_visible_to_player(unit.pos)
+			if squad.team == ENEMY and unit.visible_to_player:
+				unit.last_seen_pos = unit.pos
+				unit.last_seen_time = elapsed
 			squad.units[unit_index] = unit
 		squads[squad_index] = squad
 
@@ -1358,6 +1362,21 @@ func _draw() -> void:
 		draw_arc(objective_position, objective_capture_radius, -PI * 0.5, -PI * 0.5 + TAU * objective_progress, 48, objective_color, 4.0)
 	draw_rect(Rect2(objective_position - Vector2(24, 24), Vector2(48, 48)), objective_color)
 	draw_rect(Rect2(objective_position - Vector2(12, 12), Vector2(24, 24)), Color("#344148"))
+	for remembered_squad in squads:
+		if remembered_squad.team != ENEMY:
+			continue
+		for remembered_unit in remembered_squad.units:
+			if bool(remembered_unit.get("visible_to_player", false)):
+				continue
+			var last_seen_time := float(remembered_unit.get("last_seen_time", -1.0))
+			var memory_age := elapsed - last_seen_time
+			if last_seen_time < 0.0 or memory_age > 9.0:
+				continue
+			var memory_alpha := clampf(1.0 - memory_age / 9.0, 0.0, 1.0) * 0.55
+			var memory_position: Vector2 = remembered_unit.get("last_seen_pos", Vector2.ZERO)
+			draw_arc(memory_position, 7.0, 0.0, TAU, 20, Color(DROID_COLOR, memory_alpha), 1.4)
+			draw_line(memory_position + Vector2(-4.0, -4.0), memory_position + Vector2(4.0, 4.0), Color(DROID_COLOR, memory_alpha), 1.4)
+			draw_line(memory_position + Vector2(-4.0, 4.0), memory_position + Vector2(4.0, -4.0), Color(DROID_COLOR, memory_alpha), 1.4)
 	for i in range(squads.size()):
 		var squad: Dictionary = squads[i]
 		if squad.team == ENEMY and not _squad_visible_to_player(squad):
@@ -1546,7 +1565,7 @@ func _draw() -> void:
 			"Clic droit sur le terrain : avancer et engager; sur un ennemi : concentrer le feu",
 			"Maj + clic droit : ajouter un waypoint à l’ordre",
 			"O : capturer le point; C : ligne / colonne; H : tenir; T : repli; G : feu libre / suspendu; L : recharger; Y : rallier",
-			"Étiquettes : effectif et cohésion; éclaireurs : vision étendue",
+			"Étiquettes de cohésion; contacts perdus : repère 9 s; éclaireurs voient loin",
 			"F2 : choisir une mission; ← / → : parcourir; Entrée : lancer",
 			"WASD / flèches : caméra; clic milieu : glisser; molette : zoom; F : recentrer",
 			"Espace : pause; V : vitesse normale / double; R : rejouer; N : mission suivante après résultat",
@@ -1620,6 +1639,20 @@ func _draw_minimap() -> void:
 		var center := _projected_to_minimap(_world_to_projected(rect.get_center()))
 		var cover_type := cover_types[cover_index] if cover_index < cover_types.size() else "wall"
 		draw_rect(Rect2(center - Vector2(2, 2), Vector2(4, 4)), _cover_color(cover_type).lightened(0.25))
+	for remembered_squad in squads:
+		if remembered_squad.team != ENEMY:
+			continue
+		for remembered_unit in remembered_squad.units:
+			if bool(remembered_unit.get("visible_to_player", false)):
+				continue
+			var last_seen_time := float(remembered_unit.get("last_seen_time", -1.0))
+			var memory_age := elapsed - last_seen_time
+			if last_seen_time < 0.0 or memory_age > 9.0:
+				continue
+			var memory_position: Vector2 = remembered_unit.get("last_seen_pos", Vector2.ZERO)
+			var memory_dot := _projected_to_minimap(_world_to_projected(memory_position))
+			var memory_alpha := clampf(1.0 - memory_age / 9.0, 0.0, 1.0) * 0.38
+			draw_circle(memory_dot, 2.0, Color(DROID_COLOR, memory_alpha))
 	for squad_index in range(squads.size()):
 		var squad: Dictionary = squads[squad_index]
 		if _living_count(squad) == 0:
