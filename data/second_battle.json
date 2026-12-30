@@ -1,6 +1,16 @@
 {
   "title": "Avant-poste Virdis",
   "enemy_damage_multiplier": 1.1,
+  "reinforcements": [
+    {
+      "time": 70.0,
+      "team": "enemy",
+      "name": "Droids — renforts",
+      "center": [1800, 720],
+      "count": 6,
+      "role": "rifle"
+    }
+  ],
   "objective": {
     "name": "Balise",
     "x": 1000.0,
