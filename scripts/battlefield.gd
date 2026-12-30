@@ -1624,7 +1624,7 @@ func _draw() -> void:
 			"Étiquettes de cohésion; contacts perdus : repère 9 s; éclaireurs voient loin",
 			"F2 : choisir une mission; ← / → : parcourir; Entrée : lancer",
 			"Sacs laissent passer 55% des dégâts; caisses 70%; murs/bunkers bloquent",
-			"Terrain inexploré obscurci; terrain connu reste assombri hors de vision",
+			"Brouillard sur carte et mini-carte; terrain connu reste sombre hors de vision",
 			"WASD / flèches : caméra; clic milieu : glisser; molette : zoom; F : recentrer",
 			"Espace : pause; V : vitesse normale / double; R : rejouer; N : mission suivante après résultat",
 		]
@@ -1697,6 +1697,17 @@ func _draw_minimap() -> void:
 		var center := _projected_to_minimap(_world_to_projected(rect.get_center()))
 		var cover_type := cover_types[cover_index] if cover_index < cover_types.size() else "wall"
 		draw_rect(Rect2(center - Vector2(2, 2), Vector2(4, 4)), _cover_color(cover_type).lightened(0.25))
+	for fog_index in range(fog_cells.size()):
+		if fog_cell_visible[fog_index]:
+			continue
+		var cell := fog_cells[fog_index]
+		var cell_polygon := PackedVector2Array()
+		cell_polygon.append(_projected_to_minimap(_world_to_projected(cell.position)))
+		cell_polygon.append(_projected_to_minimap(_world_to_projected(Vector2(cell.end.x, cell.position.y))))
+		cell_polygon.append(_projected_to_minimap(_world_to_projected(cell.end)))
+		cell_polygon.append(_projected_to_minimap(_world_to_projected(Vector2(cell.position.x, cell.end.y))))
+		var fog_alpha := 0.48 if fog_cell_explored[fog_index] else 0.88
+		draw_colored_polygon(cell_polygon, Color("#080d10", fog_alpha))
 	for remembered_squad in squads:
 		if remembered_squad.team != ENEMY:
 			continue
