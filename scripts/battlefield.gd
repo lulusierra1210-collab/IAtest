@@ -28,6 +28,9 @@ var selected_squads: Array[int] = [0]
 var control_groups: Dictionary = {}
 var active_control_group := 0
 var tracers: Array[Dictionary] = []
+var reinforcement_waves: Array[Dictionary] = []
+var reinforcement_notice := ""
+var reinforcement_notice_timer := 0.0
 var camera_offset := Vector2.ZERO
 var camera_zoom := 1.0
 var drag_origin := Vector2.ZERO
@@ -76,6 +79,9 @@ func _start_scenario(scenario_index: int) -> void:
 	selected_squads.clear()
 	control_groups.clear()
 	tracers.clear()
+	reinforcement_waves.clear()
+	reinforcement_notice = ""
+	reinforcement_notice_timer = 0.0
 	is_selecting = false
 	is_panning = false
 	objective_owner = -1
@@ -155,6 +161,7 @@ func _reload_selected_squads() -> void:
 
 func _load_default_scenario() -> void:
 	squads.clear()
+	reinforcement_waves.clear()
 	enemy_damage_multiplier = 1.0
 	scenario_title = "Relais de Kestrel"
 	cover = [
@@ -230,6 +237,7 @@ func _load_scenario() -> bool:
 		var center := _clamp_world_position(Vector2(float(center_data[0]), float(center_data[1])))
 		var count := clampi(int(squad_data.get("count", 10)), 1, 30)
 		_add_squad(team, center, str(squad_data.get("name", "Escouade")), count, str(squad_data.get("role", "rifle")), unit_roles)
+	_load_reinforcement_waves(parsed.get("reinforcements", []))
 	var has_player_squad := false
 	var has_enemy_squad := false
 	for squad in squads:
@@ -238,6 +246,43 @@ func _load_scenario() -> bool:
 		else:
 			has_enemy_squad = true
 	return not cover.is_empty() and has_player_squad and has_enemy_squad
+
+
+func _load_reinforcement_waves(data: Variant) -> void:
+	reinforcement_waves.clear()
+	if not (data is Array):
+		return
+	for wave_data in data:
+		if not (wave_data is Dictionary):
+			continue
+		var team_name := str(wave_data.get("team", "enemy"))
+		if team_name != "player" and team_name != "enemy":
+			continue
+		var center_value: Variant = wave_data.get("center", [])
+		if not (center_value is Array) or center_value.size() < 2:
+			continue
+		var arrival_time := float(wave_data.get("time", 0.0))
+		if arrival_time <= 0.0:
+			continue
+		var center_data: Array = center_value
+		var role := str(wave_data.get("role", "rifle"))
+		if role != "rifle" and role != "heavy":
+			role = "rifle"
+		var unit_roles_value: Variant = wave_data.get("unit_roles", [])
+		var unit_roles: Array = unit_roles_value if unit_roles_value is Array else []
+		var squad_name := str(wave_data.get("name", "Renforts")).strip_edges().substr(0, 40)
+		if squad_name.is_empty():
+			squad_name = "Renforts"
+		reinforcement_waves.append({
+			"time": clampf(arrival_time, 1.0, 900.0),
+			"team": PLAYER if team_name == "player" else ENEMY,
+			"name": squad_name,
+			"center": _clamp_world_position(Vector2(float(center_data[0]), float(center_data[1]))),
+			"count": clampi(int(wave_data.get("count", 6)), 1, 30),
+			"role": role,
+			"unit_roles": unit_roles.duplicate(),
+			"spawned": false,
+		})
 
 
 func _add_squad(team: int, center: Vector2, label: String, count: int, role: String, unit_roles: Array = []) -> void:
@@ -292,6 +337,8 @@ func _process(delta: float) -> void:
 		return
 	delta *= simulation_speed
 	elapsed += delta
+	reinforcement_notice_timer = maxf(0.0, reinforcement_notice_timer - delta)
+	_update_reinforcements()
 	_update_tracers(delta)
 	_update_objective(delta)
 	for si in range(squads.size()):
@@ -409,6 +456,37 @@ func _process(delta: float) -> void:
 			squad.units[ui] = unit
 		squads[si] = squad
 	queue_redraw()
+
+
+func _update_reinforcements() -> void:
+	for wave_index in range(reinforcement_waves.size()):
+		var wave: Dictionary = reinforcement_waves[wave_index]
+		if wave.spawned or elapsed < float(wave.time):
+			continue
+		var wave_roles: Variant = wave.get("unit_roles", [])
+		var unit_roles: Array = wave_roles if wave_roles is Array else []
+		_add_squad(int(wave.team), wave.center, str(wave.name), int(wave.count), str(wave.role), unit_roles)
+		wave.spawned = true
+		reinforcement_waves[wave_index] = wave
+		reinforcement_notice = "RENFORTS DROÏDES DÉTECTÉS" if int(wave.team) == ENEMY else "RENFORTS CLONES DISPONIBLES"
+		reinforcement_notice_timer = 4.5
+
+
+func _has_pending_enemy_reinforcements() -> bool:
+	for wave in reinforcement_waves:
+		if int(wave.team) == ENEMY and not wave.spawned:
+			return true
+	return false
+
+
+func _reinforcement_status() -> String:
+	var next_arrival := INF
+	for wave in reinforcement_waves:
+		if not wave.spawned:
+			next_arrival = minf(next_arrival, float(wave.time))
+	if next_arrival == INF:
+		return "Renforts déployés" if not reinforcement_waves.is_empty() else ""
+	return "Renforts dans " + str(ceili(maxf(0.0, next_arrival - elapsed))) + " s"
 
 
 func _magazine_size(role: String) -> int:
@@ -743,7 +821,7 @@ func _check_victory() -> void:
 				player_alive = true
 			else:
 				enemy_alive = true
-	if not enemy_alive or not player_alive:
+	if (not enemy_alive and not _has_pending_enemy_reinforcements()) or not player_alive:
 		battle_over = true
 		result_text = "Victoire de la République — droïdes neutralisés" if player_alive else "Défaite de la République — escouades neutralisées"
 		if player_alive:
@@ -1290,10 +1368,18 @@ func _draw() -> void:
 	draw_string(font, Vector2(1000, 35), _objective_status(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 16, objective_color)
 	draw_string(font, Vector2(1000, 58), "PAUSE" if paused or help_open else "Vitesse " + str(int(simulation_speed)) + "x", HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
 	draw_string(font, Vector2(1000, 79), _battle_time_text(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
+	var reinforcement_text := _reinforcement_status()
+	if not reinforcement_text.is_empty():
+		draw_string(font, Vector2(1000, 100), reinforcement_text, HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#f0c45f"))
 	_draw_minimap()
 	if is_selecting and drag_origin.distance_to(drag_current) > 4.0:
 		draw_rect(Rect2(drag_origin, drag_current - drag_origin).abs(), Color(0.6, 0.85, 0.8, 0.12), true)
 		draw_rect(Rect2(drag_origin, drag_current - drag_origin).abs(), Color("#9ad7d0"), false, 1.0)
+	if reinforcement_notice_timer > 0.0:
+		var notice_rect := Rect2(430.0, 626.0, 420.0, 30.0)
+		draw_rect(notice_rect, Color("#101719", 0.9))
+		draw_rect(notice_rect, Color("#f0c45f", 0.8), false, 1.0)
+		draw_string(font, notice_rect.position + Vector2(0.0, 20.0), reinforcement_notice, HORIZONTAL_ALIGNMENT_CENTER, notice_rect.size.x, 14, Color("#f0c45f"))
 	if help_open:
 		draw_rect(Rect2(290, 135, 700, 450), Color("#11191d", 0.96))
 		draw_rect(Rect2(290, 135, 700, 450), Color("#9ad7d0"), false, 1.5)
