@@ -333,6 +333,9 @@ func _process(delta: float) -> void:
 			squads[si] = squad
 		if not squad.waypoints.is_empty() and _squad_center(squad).distance_to(squad.order) <= 38.0:
 			squad.order = squad.waypoints.pop_front()
+		var formation_direction := squad.order - _squad_center(squad)
+		if formation_direction.length_squared() > 16.0:
+			squad.formation_facing = formation_direction.normalized()
 		var bounding_active := squad.command == "attack_move" and visible_enemy_index >= 0
 		squad.bound_active = bounding_active
 		if bounding_active:
@@ -548,9 +551,7 @@ func _formation_point(squad: Dictionary, index: int) -> Vector2:
 	var col := index % columns
 	var row_count := ceili(float(squad.units.size()) / float(columns))
 	var spread := 18.0 if squad.role == "heavy" else 20.0
-	var forward := squad.order - _squad_center(squad)
-	if forward.length_squared() <= 16.0:
-		forward = squad.get("formation_facing", Vector2.RIGHT)
+	var forward: Vector2 = squad.get("formation_facing", Vector2.RIGHT)
 	if forward.length_squared() <= 0.01:
 		forward = Vector2.RIGHT
 	else:
