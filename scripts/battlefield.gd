@@ -1216,6 +1216,24 @@ func _draw() -> void:
 	for tracer in tracers:
 		draw_line(tracer.from, tracer.to, Color(tracer.color, clampf(tracer.ttl / 0.12, 0.0, 1.0)), 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	for squad in squads:
+		if _living_count(squad) <= 0:
+			continue
+		var squad_screen_center := _world_to_screen(_squad_center(squad))
+		var readiness_percent := _readiness(squad)
+		var readiness_color := Color("#82c99a")
+		if readiness_percent <= 35:
+			readiness_color = Color("#e57362")
+		elif readiness_percent <= 65:
+			readiness_color = Color("#f0c45f")
+		var status_banner := Rect2(squad_screen_center + Vector2(-62.0, -42.0), Vector2(124.0, 26.0))
+		var team_color := CLONE_COLOR if squad.team == PLAYER else DROID_COLOR
+		draw_rect(status_banner, Color("#101719", 0.84))
+		draw_rect(status_banner, Color(team_color, 0.72), false, 1.0)
+		var status_text := str(squad.name) + " " + str(_living_count(squad)) + "/" + str(squad.units.size()) + " · " + str(readiness_percent) + "%"
+		draw_string(font, status_banner.position + Vector2(5.0, 11.0), status_text, HORIZONTAL_ALIGNMENT_LEFT, 114.0, 8, Color("#edf1e8"))
+		draw_rect(Rect2(status_banner.position + Vector2(5.0, 17.0), Vector2(114.0, 4.0)), Color("#263238"))
+		draw_rect(Rect2(status_banner.position + Vector2(5.0, 17.0), Vector2(114.0 * readiness_percent / 100.0, 4.0)), readiness_color)
 	var objective_screen_position := _world_to_screen(objective_position)
 	var objective_label_position := objective_screen_position + Vector2(-70.0, -42.0)
 	draw_rect(Rect2(objective_label_position, Vector2(140.0, 20.0)), Color("#101719", 0.78))
