@@ -1,5 +1,8 @@
 extends Node2D
 
+const Navigation := preload("res://scripts/navigation.gd")
+const Grenades := preload("res://scripts/grenades.gd")
+
 const MAP_SIZE := Vector2(2000.0, 1600.0)
 const MAP_BOUNDS := Vector2(1800.0, 900.0)
 const MINIMAP_RECT := Rect2(1080.0, 560.0, 180.0, 100.0)
@@ -7,18 +10,27 @@ const SCENARIO_PATHS := ["res://data/first_battle.json", "res://data/second_batt
 const PROGRESS_PATH := "user://galactic_front_progress.cfg"
 const BLEEDOUT_SECONDS := 18.0
 const FOG_CELL_SIZE := 100.0
+# Un tireur collé à un couvert bas tire par-dessus : ce couvert ne gêne pas son tir.
+const COVER_REACH := 36.0
+const COVER_SEARCH := 160.0
+const COVER_SEARCH_HOLDING := 60.0
+const PINNED_SUPPRESSION := 0.48
+const RECOVERED_SUPPRESSION := 0.25
+const MIN_ZOOM := 0.65
+const MAX_ZOOM := 2.5
+const START_ZOOM := 1.35
 const PLAYER := 0
 const ENEMY := 1
 const CLONE_COLOR := Color("#78c9db")
 const DROID_COLOR := Color("#d58361")
 const UNIT_PROFILES := {
-	"medic": {"range": 0.0, "damage": 0.0, "close_damage": 0.0, "suppression": 0.0, "magazine": 0, "reload": 0.0, "cooldown": 0.0},
-	"leader": {"range": 160.0, "damage": 12.0, "close_damage": 12.0, "suppression": 0.18, "magazine": 12, "reload": 2.0, "cooldown": 1.55},
-	"rifle": {"range": 170.0, "damage": 13.0, "close_damage": 13.0, "suppression": 0.18, "magazine": 12, "reload": 2.0, "cooldown": 1.55},
-	"long": {"range": 195.0, "damage": 15.0, "close_damage": 15.0, "suppression": 0.18, "magazine": 12, "reload": 2.0, "cooldown": 1.65},
-	"scout": {"range": 180.0, "damage": 11.0, "close_damage": 11.0, "suppression": 0.14, "magazine": 14, "reload": 1.8, "cooldown": 1.5},
-	"short": {"range": 130.0, "damage": 8.0, "close_damage": 16.0, "suppression": 0.18, "magazine": 12, "reload": 2.0, "cooldown": 1.35},
-	"heavy": {"range": 205.0, "damage": 18.0, "close_damage": 18.0, "suppression": 0.28, "magazine": 8, "reload": 2.4, "cooldown": 1.15},
+	"medic": {"range": 0.0, "damage": 0.0, "close_damage": 0.0, "suppression": 0.0, "magazine": 0, "reload": 0.0, "cooldown": 0.0, "grenades": 0},
+	"leader": {"range": 160.0, "damage": 12.0, "close_damage": 12.0, "suppression": 0.18, "magazine": 12, "reload": 2.0, "cooldown": 1.55, "grenades": 0},
+	"rifle": {"range": 170.0, "damage": 13.0, "close_damage": 13.0, "suppression": 0.18, "magazine": 12, "reload": 2.0, "cooldown": 1.55, "grenades": 0},
+	"long": {"range": 195.0, "damage": 15.0, "close_damage": 15.0, "suppression": 0.18, "magazine": 12, "reload": 2.0, "cooldown": 1.65, "grenades": 1},
+	"scout": {"range": 180.0, "damage": 11.0, "close_damage": 11.0, "suppression": 0.14, "magazine": 14, "reload": 1.8, "cooldown": 1.5, "grenades": 0},
+	"short": {"range": 130.0, "damage": 8.0, "close_damage": 16.0, "suppression": 0.18, "magazine": 12, "reload": 2.0, "cooldown": 1.35, "grenades": 1},
+	"heavy": {"range": 205.0, "damage": 18.0, "close_damage": 18.0, "suppression": 0.28, "magazine": 8, "reload": 2.4, "cooldown": 1.15, "grenades": 0},
 }
 const UNIT_PROFILES_PATH := "res://data/unit_profiles.json"
 
@@ -70,12 +82,19 @@ var enemy_damage_multiplier := 1.0
 var progress_config := ConfigFile.new()
 var mission_best_time := 0.0
 var mission_victories := 0
+var progress_path := PROGRESS_PATH
+var navigator := Navigation.new()
+var grenade_config: Dictionary = Grenades.DEFAULTS.duplicate()
+var grenades_in_flight: Array[Dictionary] = []
+var blasts: Array[Dictionary] = []
+var grenade_mode := false
 
 
 func _ready() -> void:
 	font = ThemeDB.fallback_font
 	_load_unit_profiles()
-	progress_config.load(PROGRESS_PATH)
+	grenade_config = Grenades.load_config()
+	progress_config.load(progress_path)
 	_start_scenario(0)
 
 
@@ -91,6 +110,9 @@ func _start_scenario(scenario_index: int) -> void:
 	selected_squads.clear()
 	control_groups.clear()
 	tracers.clear()
+	grenades_in_flight.clear()
+	blasts.clear()
+	grenade_mode = false
 	reinforcement_waves.clear()
 	reinforcement_notice = ""
 	reinforcement_notice_timer = 0.0
@@ -111,13 +133,14 @@ func _start_scenario(scenario_index: int) -> void:
 	result_text = ""
 	enemy_damage_multiplier = 1.0
 	camera_offset = Vector2.ZERO
-	camera_zoom = 1.0
+	camera_zoom = START_ZOOM
 	if not _load_scenario():
 		_load_default_scenario()
-	camera_offset = _world_to_projected(objective_position) - get_viewport_rect().size / (2.0 * camera_zoom)
-	_clamp_camera()
+	navigator.setup(cover, MAP_SIZE)
 	var first_player_squad := _player_squad_index(0)
-	selected_squads = [first_player_squad] if first_player_squad >= 0 else []
+	selected_squads.clear()
+	if first_player_squad >= 0:
+		selected_squads.append(first_player_squad)
 	active_control_group = 1 if first_player_squad >= 0 else 0
 	var default_group_number := 1
 	for squad_index in range(squads.size()):
@@ -127,6 +150,7 @@ func _start_scenario(scenario_index: int) -> void:
 		default_group_number += 1
 		if default_group_number > 4:
 			break
+	_focus_camera((_selected_squads_center() + objective_position) * 0.5 if not selected_squads.is_empty() else objective_position)
 	_refresh_player_visibility()
 	_rebuild_fog_cells()
 
@@ -209,7 +233,7 @@ func _load_scenario_briefing(scenario_index: int) -> Dictionary:
 	var objective_value: Variant = parsed.get("objective", {})
 	var objective: Dictionary = objective_value if objective_value is Dictionary else {}
 	var reinforcement_value: Variant = parsed.get("reinforcements", [])
-	var reinforcement_count := reinforcement_value.size() if reinforcement_value is Array else 0
+	var reinforcement_count: int = reinforcement_value.size() if reinforcement_value is Array else 0
 	return {
 		"title": str(parsed.get("title", fallback.title)),
 		"objective": str(objective.get("name", fallback.objective)),
@@ -344,6 +368,8 @@ func _add_squad(team: int, center: Vector2, label: String, count: int, role: Str
 			"visible_to_player": team == PLAYER,
 			"last_seen_pos": Vector2.ZERO, "last_seen_time": -1.0,
 			"wounded": false, "bleedout": 0.0,
+			"grenades": int(_profile(soldier_role).grenades) if team == PLAYER else 0, "throw_cooldown": 0.0,
+			"pinned": false, "cover_spot": Vector2.ZERO,
 		})
 	var opening_order := objective_position if team == ENEMY else center
 	if team == ENEMY:
@@ -362,13 +388,13 @@ func _process(delta: float) -> void:
 		return
 	var camera_direction := Vector2.ZERO
 	if not Input.is_key_pressed(KEY_CTRL):
-		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		if Input.is_physical_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 			camera_direction.x -= 1.0
-		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		if Input.is_physical_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
 			camera_direction.x += 1.0
-		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		if Input.is_physical_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
 			camera_direction.y -= 1.0
-		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		if Input.is_physical_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
 			camera_direction.y += 1.0
 	if camera_direction != Vector2.ZERO:
 		camera_offset += camera_direction.normalized() * 420.0 * delta / camera_zoom
@@ -381,6 +407,7 @@ func _process(delta: float) -> void:
 	reinforcement_notice_timer = maxf(0.0, reinforcement_notice_timer - delta)
 	_update_reinforcements()
 	_update_tracers(delta)
+	_update_grenades(delta)
 	_update_objective(delta)
 	for si in range(squads.size()):
 		var squad: Dictionary = squads[si]
@@ -402,35 +429,40 @@ func _process(delta: float) -> void:
 			squad.waypoints.clear()
 		var visible_enemy_index := _visible_enemy_squad(si)
 		if squad.team == ENEMY:
+			var remaining_ratio := float(_active_count(squad)) / float(maxi(1, squad.units.size()))
+			var suppression := _average_suppression(squad)
 			if squad.ai_state == "retreat":
 				squad.retreat_timer -= delta
-				if squad.retreat_timer <= 0.0:
+				# Une escouade décimée reste repliée et défend sa position.
+				if squad.retreat_timer <= 0.0 and remaining_ratio > 0.4 and suppression < 0.35:
 					squad.ai_state = "advance"
 					squad.command = "attack_move"
 					squad.has_order = false
-			else:
-				var remaining_ratio := float(_active_count(squad)) / float(maxi(1, squad.units.size()))
-				if remaining_ratio <= 0.4 or _average_suppression(squad) >= 0.68:
-					squad.ai_state = "retreat"
-					squad.retreat_timer = 4.5
-					squad.command = "retreat"
-					squad.order = squad.home
-					squad.has_order = true
+			elif remaining_ratio <= 0.4 or suppression >= 0.68:
+				squad.ai_state = "retreat"
+				squad.retreat_timer = 4.5
+				squad.command = "retreat"
+				squad.order = squad.home
+				squad.has_order = true
 			if squad.ai_state == "advance":
-				var enemy_target := visible_enemy_index
-				if enemy_target >= 0:
-					var player_center := _visible_squad_center_from(squad, squads[enemy_target])
-					if not squad.has_order or squad.order.distance_to(player_center) > 90.0:
-						squad.order = player_center + Vector2(-105, (si - 2) * 55)
+				if visible_enemy_index >= 0:
+					var player_center := _visible_squad_center_from(squad, squads[visible_enemy_index])
+					if not squad.has_order or squad.order.distance_to(player_center) > 140.0:
+						# S'arrêter à portée de tir, du côté d'où l'on vient.
+						var approach := (_squad_center(squad) - player_center).normalized()
+						squad.order = player_center + approach * 105.0 + Vector2(0.0, (si % 3 - 1) * 45.0)
 						squad.command = "attack_move"
 						squad.has_order = true
+				elif not squad.has_order:
+					squad.order = objective_position
+					squad.has_order = true
 			squads[si] = squad
-		if not squad.waypoints.is_empty() and _squad_center(squad).distance_to(squad.order) <= 38.0:
+		if not squad.waypoints.is_empty() and _squad_center(squad).distance_to(navigator.free_position(squad.order)) <= 45.0:
 			squad.order = squad.waypoints.pop_front()
-		var formation_direction := squad.order - _squad_center(squad)
+		var formation_direction: Vector2 = squad.order - _squad_center(squad)
 		if formation_direction.length_squared() > 16.0:
 			squad.formation_facing = formation_direction.normalized()
-		var bounding_active := squad.command == "attack_move" and visible_enemy_index >= 0
+		var bounding_active: bool = squad.command == "attack_move" and visible_enemy_index >= 0
 		squad.bound_active = bounding_active
 		if bounding_active:
 			squad.bound_timer -= delta
@@ -456,6 +488,7 @@ func _process(delta: float) -> void:
 				suppression_recovery += 0.05
 			unit.suppression = maxf(0.0, unit.suppression - delta * suppression_recovery)
 			unit.cooldown -= delta
+			unit.throw_cooldown = maxf(0.0, unit.throw_cooldown - delta)
 			if unit.max_ammo > 0 and unit.reload > 0.0:
 				unit.reload = maxf(0.0, unit.reload - delta)
 				if unit.reload == 0.0:
@@ -470,13 +503,19 @@ func _process(delta: float) -> void:
 			if not target.is_empty():
 				unit.facing = (target.pos - unit.pos).normalized()
 			var target_range := _weapon_range(unit.role)
-			var in_range := target.size() > 0 and unit.pos.distance_to(target.pos) <= target_range and _has_line_of_sight(unit.pos, target.pos)
-			var bounding_unit_advances := bounding_active and unit.fireteam == squad.bound_team
-			if in_range and squad.command != "retreat" and squad.fire_mode == "free" and not bounding_unit_advances:
+			var in_range: bool = target.size() > 0 and unit.pos.distance_to(target.pos) <= target_range and _has_line_of_sight(unit.pos, target.pos)
+			var bounding_unit_advances: bool = bounding_active and unit.fireteam == squad.bound_team
+			var slot: Vector2 = navigator.free_position(_formation_point(squad, ui))
+			_update_pinned(squad, ui, unit, slot)
+			var has_cover: bool = unit.pinned and unit.cover_spot != Vector2.ZERO
+			var running_to_cover: bool = has_cover and unit.pos.distance_to(unit.cover_spot) > 4.0
+			# En repli on ne tire pas, sauf une fois arrivé.
+			var may_fire: bool = squad.fire_mode == "free" and (squad.command != "retreat" or unit.pos.distance_to(slot) <= 40.0)
+			if in_range and may_fire and not bounding_unit_advances and not running_to_cover:
 				if unit.reload <= 0.0 and unit.cooldown <= 0.0 and unit.ammo > 0:
 					unit.cooldown = _profile(unit.role).cooldown
 					unit.ammo -= 1
-					var distance := unit.pos.distance_to(target.pos)
+					var distance: float = unit.pos.distance_to(target.pos)
 					var damage_multiplier := enemy_damage_multiplier if squad.team == ENEMY else 1.0
 					var cover_multiplier := _cover_damage_multiplier(unit.pos, target.pos)
 					target.hp -= _weapon_damage(unit.role, distance) * damage_multiplier * cover_multiplier
@@ -487,17 +526,7 @@ func _process(delta: float) -> void:
 						target.wounded = true
 						target.bleedout = BLEEDOUT_SECONDS
 			else:
-				var destination := _formation_point(squad, ui)
-				if unit.suppression > 0.48:
-					var threat := _nearest_enemy_unit(unit.pos, squad.team)
-					var threat_position := threat.pos if not threat.is_empty() else unit.pos + Vector2(100, 0)
-					destination = _cover_position(unit.pos, destination, threat_position)
-				destination = _navigation_waypoint(unit.pos, destination)
-				var movement_direction := destination - unit.pos
-				if movement_direction.length_squared() > 0.01:
-					unit.facing = movement_direction.normalized()
-				var speed := 58.0 * (1.0 - unit.suppression * 0.55)
-				unit.pos = _clamp_world_position(unit.pos.move_toward(destination, speed * delta))
+				_move_unit(unit, unit.cover_spot if has_cover else slot, delta)
 			squad.units[ui] = unit
 		squads[si] = squad
 	_refresh_player_visibility()
@@ -506,6 +535,69 @@ func _process(delta: float) -> void:
 		fog_refresh_timer = 0.0
 		_refresh_fog_cells()
 	queue_redraw()
+
+
+func _update_pinned(squad: Dictionary, unit_index: int, unit: Dictionary, slot: Vector2) -> void:
+	if unit.suppression < RECOVERED_SUPPRESSION or squad.command == "retreat":
+		unit.pinned = false
+		unit.cover_spot = Vector2.ZERO
+	elif not unit.pinned and unit.suppression > PINNED_SUPPRESSION:
+		unit.pinned = true
+		var threat := _nearest_enemy_unit(unit.pos, squad.team)
+		if threat.is_empty():
+			return
+		var reach := COVER_SEARCH_HOLDING if squad.command == "hold" else COVER_SEARCH
+		unit.cover_spot = _cover_position(unit.pos, slot, threat.pos, unit_index, reach)
+
+
+func _move_unit(unit: Dictionary, destination: Vector2, delta: float) -> void:
+	var waypoint: Vector2 = navigator.next_waypoint(unit.pos, destination)
+	var movement: Vector2 = waypoint - unit.pos
+	if movement.length_squared() > 0.01:
+		unit.facing = movement.normalized()
+	var speed: float = 58.0 * (1.0 - unit.suppression * 0.55)
+	unit.pos = _clamp_world_position(unit.pos.move_toward(waypoint, speed * delta))
+
+
+func _throw_grenade(target: Vector2) -> bool:
+	var pick := Grenades.find_thrower(squads, selected_squads, target, grenade_config.range)
+	if pick.is_empty():
+		_show_notice("AUCUNE GRENADE DISPONIBLE")
+		return false
+	if not pick.in_range:
+		_show_notice("CIBLE HORS DE PORTÉE DE GRENADE")
+		return false
+	var thrower: Dictionary = pick.unit
+	thrower.grenades -= 1
+	thrower.throw_cooldown = grenade_config.throw_cooldown
+	thrower.cooldown = maxf(thrower.cooldown, grenade_config.throw_cooldown)
+	thrower.facing = (target - thrower.pos).normalized()
+	grenades_in_flight.append({"from": thrower.pos, "to": target, "time_left": grenade_config.flight_time, "duration": grenade_config.flight_time})
+	return true
+
+
+func _update_grenades(delta: float) -> void:
+	for i in range(blasts.size() - 1, -1, -1):
+		blasts[i].ttl -= delta
+		if blasts[i].ttl <= 0.0:
+			blasts.remove_at(i)
+	for i in range(grenades_in_flight.size() - 1, -1, -1):
+		var grenade: Dictionary = grenades_in_flight[i]
+		grenade.time_left -= delta
+		if grenade.time_left > 0.0:
+			continue
+		Grenades.explode(squads, grenade.to, grenade_config, _blast_cover_factor, BLEEDOUT_SECONDS)
+		blasts.append({"pos": grenade.to, "ttl": 0.45})
+		grenades_in_flight.remove_at(i)
+
+
+func _blast_cover_factor(center: Vector2, position: Vector2) -> float:
+	return _cover_damage_multiplier(center, position, 0.0)
+
+
+func _show_notice(text: String) -> void:
+	reinforcement_notice = text
+	reinforcement_notice_timer = 3.0
 
 
 func _update_reinforcements() -> void:
@@ -620,6 +712,8 @@ func _load_unit_profiles() -> void:
 					profile[key] = clampf(numeric_value, 0.0, 30.0)
 				"cooldown":
 					profile[key] = clampf(numeric_value, 0.05, 30.0)
+				"grenades":
+					profile[key] = clampi(roundi(numeric_value), 0, 5)
 		loaded[role] = profile
 	unit_profiles = loaded
 
@@ -642,59 +736,27 @@ func _process_medic(squad_index: int, unit_index: int, squad: Dictionary, medic:
 		destination = patient.pos
 	if medic.suppression > 0.4:
 		var threat := _nearest_enemy_unit(medic.pos, squad.team)
-		var threat_position := threat.pos if not threat.is_empty() else medic.pos + Vector2(100, 0)
-		destination = _cover_position(medic.pos, destination, threat_position)
-	destination = _navigation_waypoint(medic.pos, destination)
-	var movement_direction := destination - medic.pos
-	if movement_direction.length_squared() > 0.01:
-		medic.facing = movement_direction.normalized()
-	var speed := 58.0 * (1.0 - medic.suppression * 0.55)
-	medic.pos = _clamp_world_position(medic.pos.move_toward(destination, speed * delta))
+		var threat_position: Vector2 = threat.pos if not threat.is_empty() else medic.pos + Vector2(100, 0)
+		destination = _cover_position(medic.pos, destination, threat_position, unit_index, COVER_SEARCH)
+	_move_unit(medic, destination, delta)
 
 
 func _nearest_wounded_ally(squad_index: int, from: Vector2) -> Dictionary:
 	var best: Dictionary = {}
-	var best_distance := INF
+	var best_score := INF
 	for unit in squads[squad_index].units:
 		if not unit.alive or (not unit.wounded and unit.hp >= 99.0) or unit.role == "medic":
 			continue
-		var distance: float = from.distance_to(unit.pos)
-		if distance < best_distance:
-			best_distance = distance
+		# Un blessé à terre passe avant une égratignure.
+		var score: float = from.distance_to(unit.pos) + (0.0 if unit.wounded else 1000.0)
+		if score < best_score:
+			best_score = score
 			best = unit
 	return best
 
 
-func _navigation_waypoint(from: Vector2, destination: Vector2) -> Vector2:
-	for rect in cover:
-		if not _segment_hits_rect(from, destination, rect):
-			continue
-		var margin := 20.0
-		var corners := [
-			rect.position + Vector2(-margin, -margin),
-			Vector2(rect.end.x + margin, rect.position.y - margin),
-			Vector2(rect.position.x - margin, rect.end.y + margin),
-			rect.end + Vector2(margin, margin),
-		]
-		var best_point := destination
-		var best_cost := INF
-		for corner in corners:
-			if _segment_hits_rect(from, corner, rect):
-				continue
-			var cost: float = from.distance_to(corner) + corner.distance_to(destination)
-			if cost < best_cost:
-				best_cost = cost
-				best_point = corner
-		return best_point
-	return destination
-
-
 func _segment_hits_rect(from: Vector2, destination: Vector2, rect: Rect2) -> bool:
-	var steps := maxi(1, int(from.distance_to(destination) / 8.0))
-	for step in range(1, steps):
-		if rect.has_point(from.lerp(destination, float(step) / float(steps))):
-			return true
-	return false
+	return Navigation.segment_hits_rect(from, destination, rect)
 
 
 func _formation_point(squad: Dictionary, index: int) -> Vector2:
@@ -730,22 +792,31 @@ func _formation_point(squad: Dictionary, index: int) -> Vector2:
 	return squad.order + lateral * lateral_offset + forward * depth_offset
 
 
-func _cover_position(from: Vector2, destination: Vector2, threat: Vector2) -> Vector2:
-	var best := destination
+func _cover_position(from: Vector2, destination: Vector2, threat: Vector2, slot: int, reach: float) -> Vector2:
+	# Renvoie Vector2.ZERO s'il n'y a aucun poste abrité assez proche.
+	var best := Vector2.ZERO
 	var best_cost := INF
+	var spread := float(slot % 5 - 2) * 14.0
 	for rect in cover:
 		var center := rect.get_center()
-		var margin := 20.0
+		var margin := 16.0
+		var along_x := clampf(spread, -rect.size.x * 0.5, rect.size.x * 0.5)
+		var along_y := clampf(spread, -rect.size.y * 0.5, rect.size.y * 0.5)
 		var candidates := [
-			Vector2(rect.position.x - margin, center.y),
-			Vector2(rect.end.x + margin, center.y),
-			Vector2(center.x, rect.position.y - margin),
-			Vector2(center.x, rect.end.y + margin),
+			Vector2(rect.position.x - margin, center.y + along_y),
+			Vector2(rect.end.x + margin, center.y + along_y),
+			Vector2(center.x + along_x, rect.position.y - margin),
+			Vector2(center.x + along_x, rect.end.y + margin),
 		]
-		for candidate in candidates:
-			var protected := not _has_line_of_sight(candidate, threat)
-			var cost := from.distance_to(candidate) + candidate.distance_to(destination) * 0.18
-			cost += -150.0 if protected else 180.0
+		for point in candidates:
+			var candidate: Vector2 = navigator.free_position(point)
+			if from.distance_to(candidate) > reach:
+				continue
+			var exposure := _cover_damage_multiplier(threat, candidate)
+			if exposure >= 1.0:
+				continue
+			# Un couvert bas est préférable : on peut encore riposter.
+			var cost := from.distance_to(candidate) + candidate.distance_to(destination) * 0.18 + (60.0 if exposure <= 0.0 else 0.0)
 			if cost < best_cost:
 				best_cost = cost
 				best = candidate
@@ -762,12 +833,14 @@ func _has_line_of_sight(a: Vector2, b: Vector2) -> bool:
 	return true
 
 
-func _cover_damage_multiplier(a: Vector2, b: Vector2) -> float:
+func _cover_damage_multiplier(a: Vector2, b: Vector2, shooter_reach: float = COVER_REACH) -> float:
 	var multiplier := 1.0
 	for cover_index in range(cover.size()):
 		if not _segment_hits_rect(a, b, cover[cover_index]):
 			continue
 		var cover_type := cover_types[cover_index] if cover_index < cover_types.size() else "wall"
+		if (cover_type == "sandbag" or cover_type == "crate") and cover[cover_index].grow(shooter_reach).has_point(a):
+			continue
 		match cover_type:
 			"sandbag":
 				multiplier *= 0.55
@@ -1114,7 +1187,7 @@ func _record_mission_victory() -> void:
 	var mission_section := "mission_" + str(current_scenario_index + 1)
 	progress_config.set_value(mission_section, "best_time", mission_best_time)
 	progress_config.set_value(mission_section, "victories", mission_victories)
-	progress_config.save(PROGRESS_PATH)
+	progress_config.save(progress_path)
 
 
 func _battle_record_text() -> String:
@@ -1158,6 +1231,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if help_open and not (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_F1 or event.keycode == KEY_ESCAPE)):
 		return
+	if grenade_mode and event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_LEFT and not MINIMAP_RECT.has_point(event.position):
+			if _throw_grenade(_clamp_world_position(_screen_to_world(event.position))) and not event.shift_pressed:
+				grenade_mode = false
+			queue_redraw()
+			return
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			grenade_mode = false
+			queue_redraw()
+			return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			if MINIMAP_RECT.has_point(event.position):
@@ -1200,8 +1283,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and not event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT and is_selecting:
 			is_selecting = false
-			var additive_selection := event.shift_pressed
-			var toggle_selection := event.ctrl_pressed
+			var additive_selection: bool = event.shift_pressed
+			var toggle_selection: bool = event.ctrl_pressed
 			if drag_origin.distance_to(event.position) > 10.0:
 				_select_rectangle(drag_origin, event.position, additive_selection, toggle_selection)
 			else:
@@ -1216,14 +1299,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			_clamp_camera()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var group_number := 0
-		match event.keycode:
-			KEY_1:
+		# Touche physique : sur un clavier AZERTY la rangée du haut donne & é " '.
+		match event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode:
+			KEY_1, KEY_KP_1:
 				group_number = 1
-			KEY_2:
+			KEY_2, KEY_KP_2:
 				group_number = 2
-			KEY_3:
+			KEY_3, KEY_KP_3:
 				group_number = 3
-			KEY_4:
+			KEY_4, KEY_KP_4:
 				group_number = 4
 		if group_number > 0:
 			if event.ctrl_pressed:
@@ -1241,9 +1325,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			is_selecting = false
 			is_panning = false
 		elif event.keycode == KEY_F and not selected_squads.is_empty():
-			var focus_center := _selected_squads_center()
-			camera_offset = _world_to_projected(focus_center) - get_viewport_rect().size / (2.0 * camera_zoom)
-			_clamp_camera()
+			_focus_camera(_selected_squads_center())
 		elif event.keycode == KEY_H:
 			for squad_index in selected_squads:
 				squads[squad_index].target_squad = -1
@@ -1298,9 +1380,13 @@ func _unhandled_input(event: InputEvent) -> void:
 					next_formation = "wedge"
 				for squad_index in selected_squads:
 					squads[squad_index].formation = next_formation
+		elif event.keycode == KEY_E and not battle_over:
+			grenade_mode = not grenade_mode and not selected_squads.is_empty()
 		elif event.keycode == KEY_ESCAPE:
 			if help_open:
 				help_open = false
+			elif grenade_mode:
+				grenade_mode = false
 			else:
 				selected_squads.clear()
 				active_control_group = 0
@@ -1334,16 +1420,21 @@ func _clamp_world_position(point: Vector2) -> Vector2:
 
 func _zoom_at(point: Vector2, factor: float) -> void:
 	var anchor := _world_to_projected(_screen_to_world(point))
-	camera_zoom = clampf(camera_zoom * factor, 0.65, 1.7)
+	camera_zoom = clampf(camera_zoom * factor, MIN_ZOOM, MAX_ZOOM)
 	camera_offset = anchor - point / camera_zoom
 	_clamp_camera()
 
 
 func _clamp_camera() -> void:
-	var viewport_size := get_viewport_rect().size
-	var maximum := MAP_BOUNDS - viewport_size / camera_zoom
-	camera_offset.x = clampf(camera_offset.x, minf(0.0, maximum.x), maxf(0.0, maximum.x))
-	camera_offset.y = clampf(camera_offset.y, minf(0.0, maximum.y), maxf(0.0, maximum.y))
+	# Le centre de l'écran reste sur la carte.
+	var half := get_viewport_rect().size / (2.0 * camera_zoom)
+	camera_offset.x = clampf(camera_offset.x, -half.x, MAP_BOUNDS.x - half.x)
+	camera_offset.y = clampf(camera_offset.y, -half.y, MAP_BOUNDS.y - half.y)
+
+
+func _focus_camera(world_point: Vector2) -> void:
+	camera_offset = _world_to_projected(world_point) - get_viewport_rect().size / (2.0 * camera_zoom)
+	_clamp_camera()
 
 
 func _select_at(point: Vector2, additive: bool = false, toggle: bool = false) -> void:
@@ -1546,14 +1637,19 @@ func _draw() -> void:
 				draw_rect(Rect2(unit.pos + Vector2(-8, 10), Vector2(16, 3)), Color("#1b2428"))
 				draw_rect(Rect2(unit.pos + Vector2(-8, 10), Vector2(16.0 * health_ratio, 3)), Color(1.0 - health_ratio, health_ratio, 0.18))
 			if unit.reload > 0.0:
-				var reload_duration := _profile(unit.role).reload
+				var reload_duration: float = _profile(unit.role).reload
 				if reload_duration > 0.0:
 					var reload_ratio := clampf(1.0 - unit.reload / reload_duration, 0.0, 1.0)
 					draw_rect(Rect2(unit.pos + Vector2(-8, 14), Vector2(16, 2)), Color("#1b2428"))
 					draw_rect(Rect2(unit.pos + Vector2(-8, 14), Vector2(16.0 * reload_ratio, 2)), Color("#f0b34a"))
 	for tracer in tracers:
 		draw_line(tracer.from, tracer.to, Color(tracer.color, clampf(tracer.ttl / 0.12, 0.0, 1.0)), 2.0)
+	_draw_grenade_areas()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_grenades_in_flight()
+	var objective_screen_position := _world_to_screen(objective_position)
+	var objective_label_position := objective_screen_position + Vector2(-70.0, -42.0)
+	var used_labels: Array[Rect2] = [Rect2(objective_label_position, Vector2(140.0, 20.0))]
 	for status_squad in squads:
 		if _living_count(status_squad) <= 0:
 			continue
@@ -1579,84 +1675,17 @@ func _draw() -> void:
 			if visible_contacts <= 0:
 				continue
 			status_text = "contacts repérés : " + str(visible_contacts)
-		var status_banner := Rect2(squad_screen_center + Vector2(-62.0, -42.0), Vector2(124.0, 26.0))
+		var status_banner := _free_label_rect(Rect2(squad_screen_center + Vector2(-62.0, -42.0), Vector2(124.0, 26.0)), used_labels)
+		used_labels.append(status_banner)
 		draw_rect(status_banner, Color("#101719", 0.84))
 		draw_rect(status_banner, Color(team_color, 0.72), false, 1.0)
 		draw_string(font, status_banner.position + Vector2(5.0, 11.0), status_text, HORIZONTAL_ALIGNMENT_LEFT, 114.0, 8, Color("#edf1e8"))
 		draw_rect(Rect2(status_banner.position + Vector2(5.0, 17.0), Vector2(114.0, 4.0)), Color("#263238"))
 		draw_rect(Rect2(status_banner.position + Vector2(5.0, 17.0), Vector2(status_bar_fill, 4.0)), status_bar_color)
-	var objective_screen_position := _world_to_screen(objective_position)
-	var objective_label_position := objective_screen_position + Vector2(-70.0, -42.0)
 	draw_rect(Rect2(objective_label_position, Vector2(140.0, 20.0)), Color("#101719", 0.78))
 	draw_string(font, objective_label_position + Vector2(0.0, 15.0), objective_name, HORIZONTAL_ALIGNMENT_CENTER, 140.0, 12, objective_color.lightened(0.25))
-	draw_string(font, Vector2(290, 23), "Mission " + str(current_scenario_index + 1) + "/" + str(SCENARIO_PATHS.size()) + " · " + scenario_title + " · Force ennemie " + str(roundi(enemy_damage_multiplier * 100.0)) + "%", HORIZONTAL_ALIGNMENT_CENTER, 700, 16, Color("#edf1e8"))
-	if not selected_squads.is_empty():
-		var current: Dictionary = squads[selected_squads[0]]
-		var center := _squad_center(current)
-		var selected_label := current.name + "  |  " + str(_living_count(current)) + "/" + str(current.units.size()) + " soldats"
-		if active_control_group > 0:
-			selected_label += "  |  groupe " + str(active_control_group)
-		if selected_squads.size() > 1:
-			selected_label += "  |  " + str(selected_squads.size()) + " escouades sélectionnées"
-		selected_label += "   ·   blessés " + str(_wounded_count(current))
-		draw_string(font, Vector2(24, 35), selected_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#edf1e8"))
-		draw_string(font, Vector2(24, 58), "Clic droit : déplacer / cibler l'ennemi", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#b9c9c5"))
-		draw_string(font, Vector2(24, 79), _role_summary(current), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c7d7d0"))
-		var command_text := _command_label(current.command)
-		var focused_target := int(current.get("target_squad", -1))
-		if focused_target >= 0 and focused_target < squads.size() and _active_count(squads[focused_target]) > 0 and (squads[focused_target].team != ENEMY or _squad_visible_to_player(squads[focused_target])):
-			command_text += " · cible " + str(squads[focused_target].name)
-		if current.bound_active:
-			command_text += "   ·   équipe mobile " + str(current.bound_team + 1)
-		var fire_text := "feu libre" if current.fire_mode == "free" else "tir suspendu"
-		var formation := str(current.get("formation", "line"))
-		var formation_text := "ligne"
-		if formation == "column":
-			formation_text = "colonne"
-		elif formation == "wedge":
-			formation_text = "coin"
-		draw_string(font, Vector2(24, 100), "Cohésion " + str(_readiness(current)) + "%   ·   " + command_text + "   ·   " + fire_text + "   ·   " + formation_text + "   ·   " + _rally_status(current), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c7d7d0"))
-		if selected_squads.size() > 1:
-			var group_status: Array[String] = []
-			for squad_index in selected_squads:
-				var selected_squad: Dictionary = squads[squad_index]
-				group_status.append(str(selected_squad.name) + " " + str(_living_count(selected_squad)) + "/" + str(selected_squad.units.size()) + " · cohésion " + str(_readiness(selected_squad)) + "% · " + _ammo_summary(selected_squad) + " · " + _rally_status(selected_squad))
-			draw_string(font, Vector2(24, 121), "Groupe : " + "   |   ".join(group_status), HORIZONTAL_ALIGNMENT_LEFT, 720, 12, Color("#c7d7d0"))
-		else:
-			draw_string(font, Vector2(24, 121), _ammo_summary(current), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#c7d7d0"))
-		for squad_index in selected_squads:
-			var selected: Dictionary = squads[squad_index]
-			if not selected.has_order:
-				continue
-			for unit_index in range(selected.units.size()):
-				var preview_unit: Dictionary = selected.units[unit_index]
-				if not preview_unit.alive or preview_unit.wounded:
-					continue
-				var slot_position := _world_to_screen(_formation_point(selected, unit_index))
-				var slot_color := Color("#f28a3b", 0.78) if preview_unit.role == "leader" else Color("#9ad7d0", 0.48)
-				draw_circle(slot_position, 4.0, slot_color)
-			var squad_center := _world_to_screen(_squad_center(selected))
-			var order_point := _world_to_screen(selected.order)
-			var order_color := Color("#d9e3a0")
-			if int(selected.get("target_squad", -1)) >= 0:
-				order_color = Color("#f28a3b")
-			draw_line(squad_center, order_point, Color(order_color, 0.42), 1.0)
-			draw_arc(order_point, 9.0, 0, TAU, 20, order_color, 1.5)
-			var previous_point := order_point
-			for waypoint in selected.waypoints:
-				var waypoint_point := _world_to_screen(waypoint)
-				draw_line(previous_point, waypoint_point, Color(0.7, 0.85, 0.6, 0.35), 1.0)
-				draw_arc(waypoint_point, 6.0, 0, TAU, 16, Color("#d9e3a0"), 1.0)
-				previous_point = waypoint_point
-	draw_rect(Rect2(0, 674, 1280, 46), Color(0.04, 0.06, 0.07, 0.9))
-	draw_string(font, Vector2(22, 702), "1–4 : groupe   Ctrl + 1–4 : mémoriser   Ctrl + A : clones   Glisser : sélection   Clic droit : ordre   Maj + clic droit : waypoint   O : objectif   C : formation   H : tenir   T : repli   G : feu   L : recharger   Y : rallier   Espace : pause   V : vitesse   Molette : zoom   WASD/milieu : caméra   F : recentrer   R : rejouer   N : suivante", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#dce4df"))
-	draw_string(font, Vector2(1000, 35), _objective_status(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 16, objective_color)
-	draw_string(font, Vector2(1000, 58), "PAUSE" if paused or help_open or mission_select_open else "Vitesse " + str(int(simulation_speed)) + "x", HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
-	draw_string(font, Vector2(1000, 79), _battle_time_text(), HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#dce4df"))
-	var reinforcement_text := _reinforcement_status()
-	if not reinforcement_text.is_empty():
-		draw_string(font, Vector2(1000, 100), reinforcement_text, HORIZONTAL_ALIGNMENT_RIGHT, 250, 13, Color("#f0c45f"))
-	draw_string(font, Vector2(1000, 121), "Zone : clones " + str(objective_player_count) + " · droïdes " + str(objective_enemy_count), HORIZONTAL_ALIGNMENT_RIGHT, 250, 12, Color("#dce4df"))
+	_draw_order_preview()
+	_draw_hud(objective_color)
 	_draw_minimap()
 	if is_selecting and drag_origin.distance_to(drag_current) > 4.0:
 		draw_rect(Rect2(drag_origin, drag_current - drag_origin).abs(), Color(0.6, 0.85, 0.8, 0.12), true)
@@ -1667,27 +1696,29 @@ func _draw() -> void:
 		draw_rect(notice_rect, Color("#f0c45f", 0.8), false, 1.0)
 		draw_string(font, notice_rect.position + Vector2(0.0, 20.0), reinforcement_notice, HORIZONTAL_ALIGNMENT_CENTER, notice_rect.size.x, 14, Color("#f0c45f"))
 	if help_open:
-		draw_rect(Rect2(290, 135, 700, 450), Color("#11191d", 0.96))
-		draw_rect(Rect2(290, 135, 700, 450), Color("#9ad7d0"), false, 1.5)
-		draw_string(font, Vector2(330, 180), "COMMANDES TACTIQUES", HORIZONTAL_ALIGNMENT_LEFT, 620, 24, Color.WHITE)
+		draw_rect(Rect2(190, 90, 900, 550), Color("#11191d", 0.96))
+		draw_rect(Rect2(190, 90, 900, 550), Color("#9ad7d0"), false, 1.5)
+		draw_string(font, Vector2(230, 134), "COMMANDES TACTIQUES", HORIZONTAL_ALIGNMENT_LEFT, 820, 24, Color.WHITE)
 		var help_lines := [
 			"Clic gauche / glisser : sélectionner; Maj ajoute; Ctrl bascule la sélection",
-			"1–4 : rappeler un groupe; Ctrl + 1–4 : mémoriser la sélection",
-			"Ctrl + A : sélectionner toutes les escouades de clones",
+			"1–4 : rappeler un groupe; Ctrl + 1–4 : mémoriser; Ctrl + A : tous les clones",
 			"Clic droit sur le terrain : avancer et engager; sur un ennemi : concentrer le feu",
 			"Maj + clic droit : ajouter un waypoint à l’ordre",
-			"O : capturer le point; C : même formation pour le groupe; H : tenir; T : repli; G : feu libre / suspendu; L : recharger; Y : rallier",
+			"E puis clic gauche : grenade (soldats à arme longue ou courte, une chacun)",
+			"Une explosion blesse aussi les clones; murs et bunkers en protègent",
+			"O : capturer le point; H : tenir; T : repli; C : formation du groupe",
+			"G : feu libre / suspendu; L : recharger; Y : ralliement du chef",
 			"Postes de formation translucides; poste du chef en orange",
 			"Étiquettes de cohésion; contacts perdus : repère 9 s; éclaireurs voient loin",
-			"F2 : choisir une mission; ← / → : parcourir; Entrée : lancer",
+			"Sous le feu, les soldats cherchent un couvert proche",
 			"Sacs laissent passer 55% des dégâts; caisses 70%; murs/bunkers bloquent",
-			"Brouillard sur carte et mini-carte; terrain connu reste sombre hors de vision",
-			"WASD / flèches : caméra; clic milieu : glisser; molette : zoom; F : recentrer",
-			"Espace : pause; V : vitesse normale / double; R : rejouer; N : mission suivante après résultat",
+			"ZQSD (ou WASD) / flèches : caméra; clic milieu : glisser; molette : zoom; F : recentrer",
+			"Espace : pause (les ordres restent possibles); V : vitesse double; R : rejouer",
+			"F2 : choisir une mission (← / →, Entrée); N : mission suivante après résultat",
 		]
 		for i in range(help_lines.size()):
-			draw_string(font, Vector2(330, 230 + i * 25), help_lines[i], HORIZONTAL_ALIGNMENT_LEFT, 620, 15, Color("#dce4df"))
-		draw_string(font, Vector2(330, 545), "F1 ou Échap pour fermer", HORIZONTAL_ALIGNMENT_LEFT, 620, 13, Color("#9ad7d0"))
+			draw_string(font, Vector2(230, 176 + i * 27), help_lines[i], HORIZONTAL_ALIGNMENT_LEFT, 820, 15, Color("#dce4df"))
+		draw_string(font, Vector2(230, 615), "F1 ou Échap pour fermer", HORIZONTAL_ALIGNMENT_LEFT, 820, 13, Color("#9ad7d0"))
 	if paused and not battle_over and not help_open:
 		draw_rect(Rect2(0, 0, 1280, 720), Color(0.02, 0.03, 0.04, 0.28))
 		draw_string(font, Vector2(0, 350), "PAUSE", HORIZONTAL_ALIGNMENT_CENTER, 1280, 30, Color.WHITE)
@@ -1702,6 +1733,124 @@ func _draw() -> void:
 		draw_string(font, Vector2(0, 509), "R : rejouer   ·   N : mission suivante", HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
 	if mission_select_open:
 		_draw_mission_selector()
+
+
+func _free_label_rect(rect: Rect2, used: Array[Rect2]) -> Rect2:
+	var result := rect
+	for attempt in used.size():
+		for other in used:
+			if result.intersects(other):
+				result.position.y = other.position.y - result.size.y - 2.0
+	return result
+
+
+func _draw_grenade_areas() -> void:
+	var radius: float = grenade_config.radius
+	for grenade in grenades_in_flight:
+		draw_arc(grenade.to, radius, 0.0, TAU, 40, Color("#f28a3b", 0.7), 1.5)
+	for blast in blasts:
+		var ratio := clampf(blast.ttl / 0.45, 0.0, 1.0)
+		draw_circle(blast.pos, radius * (1.0 - ratio * 0.6), Color(1.0, 0.62, 0.22, ratio * 0.6))
+		draw_arc(blast.pos, radius, 0.0, TAU, 40, Color(1.0, 0.85, 0.5, ratio), 2.0)
+	if not grenade_mode:
+		return
+	var aim := _clamp_world_position(_screen_to_world(get_viewport().get_mouse_position()))
+	var pick := Grenades.find_thrower(squads, selected_squads, aim, grenade_config.range)
+	var color := Color("#e57362")
+	if not pick.is_empty():
+		if pick.in_range:
+			color = Color("#f0c45f")
+		draw_arc(pick.unit.pos, grenade_config.range, 0.0, TAU, 64, Color(color, 0.35), 1.0)
+		draw_line(pick.unit.pos, aim, Color(color, 0.6), 1.0)
+	draw_circle(aim, radius, Color(color, 0.14))
+	draw_arc(aim, radius, 0.0, TAU, 40, color, 1.5)
+
+
+func _draw_grenades_in_flight() -> void:
+	for grenade in grenades_in_flight:
+		var progress := clampf(1.0 - grenade.time_left / grenade.duration, 0.0, 1.0)
+		var point := _world_to_screen(grenade.from.lerp(grenade.to, progress))
+		point.y -= sin(PI * progress) * 45.0 * camera_zoom
+		draw_circle(point, 4.0, Color("#101719"))
+		draw_circle(point, 2.5, Color("#f0c45f"))
+
+
+func _draw_order_preview() -> void:
+	for squad_index in selected_squads:
+		var selected: Dictionary = squads[squad_index]
+		if not selected.has_order:
+			continue
+		for unit_index in range(selected.units.size()):
+			var preview_unit: Dictionary = selected.units[unit_index]
+			if not preview_unit.alive or preview_unit.wounded:
+				continue
+			var slot_position := _world_to_screen(navigator.free_position(_formation_point(selected, unit_index)))
+			var slot_color := Color("#f28a3b", 0.78) if preview_unit.role == "leader" else Color("#9ad7d0", 0.48)
+			draw_circle(slot_position, 3.0, slot_color)
+		var squad_center := _world_to_screen(_squad_center(selected))
+		var order_point := _world_to_screen(selected.order)
+		var order_color := Color("#d9e3a0")
+		if int(selected.get("target_squad", -1)) >= 0:
+			order_color = Color("#f28a3b")
+		draw_line(squad_center, order_point, Color(order_color, 0.42), 1.0)
+		draw_arc(order_point, 9.0, 0, TAU, 20, order_color, 1.5)
+		var previous_point := order_point
+		for waypoint in selected.waypoints:
+			var waypoint_point := _world_to_screen(waypoint)
+			draw_line(previous_point, waypoint_point, Color(0.7, 0.85, 0.6, 0.35), 1.0)
+			draw_arc(waypoint_point, 6.0, 0, TAU, 16, Color("#d9e3a0"), 1.0)
+			previous_point = waypoint_point
+
+
+func _draw_hud(objective_color: Color) -> void:
+	var light := Color("#edf1e8")
+	var soft := Color("#c7d7d0")
+	var panel := Color(0.04, 0.06, 0.07, 0.86)
+	draw_rect(Rect2(0, 0, 1280, 134), panel)
+	if not selected_squads.is_empty():
+		var current: Dictionary = squads[selected_squads[0]]
+		var selected_label: String = current.name + "  |  " + str(_living_count(current)) + "/" + str(current.units.size()) + " soldats"
+		if active_control_group > 0:
+			selected_label += "  |  groupe " + str(active_control_group)
+		if selected_squads.size() > 1:
+			selected_label += "  |  " + str(selected_squads.size()) + " escouades"
+		selected_label += "   ·   blessés " + str(_wounded_count(current))
+		draw_string(font, Vector2(24, 28), selected_label, HORIZONTAL_ALIGNMENT_LEFT, 820, 17, light)
+		draw_string(font, Vector2(24, 49), _role_summary(current), HORIZONTAL_ALIGNMENT_LEFT, 820, 13, soft)
+		var command_text := _command_label(current.command)
+		var focused_target := int(current.get("target_squad", -1))
+		if focused_target >= 0 and focused_target < squads.size() and _active_count(squads[focused_target]) > 0 and (squads[focused_target].team != ENEMY or _squad_visible_to_player(squads[focused_target])):
+			command_text += " · cible " + str(squads[focused_target].name)
+		if current.bound_active:
+			command_text += "   ·   équipe mobile " + str(current.bound_team + 1)
+		var fire_text := "feu libre" if current.fire_mode == "free" else "tir suspendu"
+		var formation_text: String = {"line": "ligne", "column": "colonne", "wedge": "coin"}.get(str(current.get("formation", "line")), "ligne")
+		draw_string(font, Vector2(24, 70), "Cohésion " + str(_readiness(current)) + "%   ·   " + command_text + "   ·   " + fire_text + "   ·   " + formation_text + "   ·   " + _rally_status(current), HORIZONTAL_ALIGNMENT_LEFT, 820, 13, soft)
+		if selected_squads.size() > 1:
+			for line in mini(selected_squads.size(), 3):
+				var other: Dictionary = squads[selected_squads[line]]
+				draw_string(font, Vector2(24, 91 + line * 17), str(other.name) + " " + str(_living_count(other)) + "/" + str(other.units.size()) + " · cohésion " + str(_readiness(other)) + "% · " + _ammo_summary(other), HORIZONTAL_ALIGNMENT_LEFT, 820, 12, soft)
+		else:
+			draw_string(font, Vector2(24, 91), _ammo_summary(current), HORIZONTAL_ALIGNMENT_LEFT, 820, 12, soft)
+	else:
+		draw_string(font, Vector2(24, 28), "Aucune escouade sélectionnée", HORIZONTAL_ALIGNMENT_LEFT, 820, 17, light)
+		draw_string(font, Vector2(24, 49), "Clic gauche sur un clone, ou Ctrl + A", HORIZONTAL_ALIGNMENT_LEFT, 820, 13, soft)
+	var right := Vector2(860, 0)
+	draw_string(font, right + Vector2(0, 24), "Mission " + str(current_scenario_index + 1) + "/" + str(SCENARIO_PATHS.size()) + " · " + scenario_title + " · Force ennemie " + str(roundi(enemy_damage_multiplier * 100.0)) + "%", HORIZONTAL_ALIGNMENT_RIGHT, 396, 13, light)
+	draw_string(font, right + Vector2(0, 48), _objective_status(), HORIZONTAL_ALIGNMENT_RIGHT, 396, 16, objective_color)
+	var speed_text := "PAUSE" if paused or help_open or mission_select_open else "Vitesse " + str(int(simulation_speed)) + "x"
+	draw_string(font, right + Vector2(0, 70), speed_text + "   ·   " + _battle_time_text(), HORIZONTAL_ALIGNMENT_RIGHT, 396, 13, Color("#dce4df"))
+	var reinforcement_text := _reinforcement_status()
+	if not reinforcement_text.is_empty():
+		draw_string(font, right + Vector2(0, 91), reinforcement_text, HORIZONTAL_ALIGNMENT_RIGHT, 396, 13, Color("#f0c45f"))
+	draw_string(font, right + Vector2(0, 112), "Zone : clones " + str(objective_player_count) + " · droïdes " + str(objective_enemy_count), HORIZONTAL_ALIGNMENT_RIGHT, 396, 12, Color("#dce4df"))
+	draw_rect(Rect2(0, 672, 1280, 48), panel)
+	var first_line := "Clic : sélection   Clic droit : ordre   Maj + clic droit : waypoint   E : grenade   O : objectif   H : tenir   T : repli   C : formation   G : feu   L : recharger   Y : rallier"
+	var second_line := "1–4 : groupe (Ctrl : mémoriser)   Ctrl + A : tous   ZQSD / WASD / milieu : caméra   Molette : zoom   F : recentrer   Espace : pause   V : vitesse   R : rejouer   F1 : aide   F2 : missions"
+	if grenade_mode:
+		first_line = "GRENADE — clic gauche : lancer (Maj : en enchaîner)   ·   clic droit ou Échap : annuler   ·   les explosions blessent aussi les clones"
+	draw_string(font, Vector2(22, 692), first_line, HORIZONTAL_ALIGNMENT_LEFT, 1240, 11, Color("#f0c45f") if grenade_mode else Color("#dce4df"))
+	draw_string(font, Vector2(22, 710), second_line, HORIZONTAL_ALIGNMENT_LEFT, 1240, 11, Color("#dce4df"))
 
 
 func _draw_mission_selector() -> void:
@@ -1803,7 +1952,9 @@ func _draw_minimap() -> void:
 	draw_circle(objective_dot, 4.0, objective_dot_color)
 	var viewport_origin := _projected_to_minimap(camera_offset)
 	var viewport_size := get_viewport_rect().size / camera_zoom * Vector2(MINIMAP_RECT.size.x / MAP_BOUNDS.x, MINIMAP_RECT.size.y / MAP_BOUNDS.y)
-	draw_rect(Rect2(viewport_origin, viewport_size), Color("#dce4df", 0.75), false, 1.0)
+	var view := Rect2(viewport_origin, viewport_size).intersection(MINIMAP_RECT)
+	if view.has_area():
+		draw_rect(view, Color("#dce4df", 0.75), false, 1.0)
 	draw_rect(MINIMAP_RECT, Color("#dce4df", 0.7), false, 1.0)
 
 
@@ -1866,7 +2017,7 @@ func _ammo_summary(squad: Dictionary) -> String:
 			low_ammo += 1
 	if shooters == 0:
 		return "Munitions : aucun tireur équipé"
-	return "Munitions : " + str(reloading) + " en rechargement · " + str(low_ammo) + " faibles"
+	return "Munitions : " + str(reloading) + " en rechargement · " + str(low_ammo) + " faibles · Grenades : " + str(Grenades.remaining(squad))
 
 
 func _command_label(command: String) -> String:

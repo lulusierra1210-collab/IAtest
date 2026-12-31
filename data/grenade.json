@@ -1,0 +1,9 @@
+{
+  "range": 130.0,
+  "radius": 50.0,
+  "damage": 130.0,
+  "edge_damage_ratio": 0.4,
+  "suppression": 0.6,
+  "flight_time": 0.9,
+  "throw_cooldown": 1.2
+}

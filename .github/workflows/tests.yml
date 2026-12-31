@@ -1,0 +1,29 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  godot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GODOT: Godot_v4.8-stable_linux.x86_64
+    steps:
+      - uses: actions/checkout@v4
+      - name: Télécharger Godot
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/4.8-stable/$GODOT.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+      - name: Importer le projet
+        run: '"$RUNNER_TEMP/$GODOT" --headless --path . --import'
+      - name: Lancer les tests
+        shell: bash
+        run: |
+          set -o pipefail
+          "$RUNNER_TEMP/$GODOT" --headless --path . -s tests/run_tests.gd 2>&1 | tee "$RUNNER_TEMP/tests.log"
+          ! grep -q "SCRIPT ERROR" "$RUNNER_TEMP/tests.log"
