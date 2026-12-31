@@ -1,6 +1,8 @@
 {
   "title": "Plateau de Kestos",
   "enemy_damage_multiplier": 1.2,
+  "enemy_retreat_suppression": 0.85,
+  "enemy_retreat_strength": 0.3,
   "reinforcements": [
     {
       "time": 70.0,
