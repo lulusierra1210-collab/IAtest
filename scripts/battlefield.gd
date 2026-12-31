@@ -2,6 +2,7 @@ extends Node2D
 
 const Navigation := preload("res://scripts/navigation.gd")
 const Grenades := preload("res://scripts/grenades.gd")
+const Visuals := preload("res://scripts/visuals.gd")
 
 const MAP_SIZE := Vector2(2000.0, 1600.0)
 const MAP_BOUNDS := Vector2(1800.0, 900.0)
@@ -18,7 +19,7 @@ const PINNED_SUPPRESSION := 0.48
 const RECOVERED_SUPPRESSION := 0.25
 const MIN_ZOOM := 0.65
 const MAX_ZOOM := 2.5
-const START_ZOOM := 1.35
+const START_ZOOM := 1.6
 const PLAYER := 0
 const ENEMY := 1
 const CLONE_COLOR := Color("#78c9db")
@@ -84,6 +85,7 @@ var mission_best_time := 0.0
 var mission_victories := 0
 var progress_path := PROGRESS_PATH
 var navigator := Navigation.new()
+var visuals := Visuals.new()
 var grenade_config: Dictionary = Grenades.DEFAULTS.duplicate()
 var grenades_in_flight: Array[Dictionary] = []
 var blasts: Array[Dictionary] = []
@@ -92,6 +94,7 @@ var grenade_mode := false
 
 func _ready() -> void:
 	font = ThemeDB.fallback_font
+	visuals.setup(self)
 	_load_unit_profiles()
 	grenade_config = Grenades.load_config()
 	progress_config.load(progress_path)
@@ -1440,14 +1443,15 @@ func _focus_camera(world_point: Vector2) -> void:
 func _select_at(point: Vector2, additive: bool = false, toggle: bool = false) -> void:
 	active_control_group = 0
 	var nearest := -1
-	var distance := 28.0
+	var clicked := _world_to_screen(point)
+	var distance := 16.0 * camera_zoom
 	for i in range(squads.size()):
 		if squads[i].team != PLAYER:
 			continue
 		for unit in squads[i].units:
 			if not unit.alive:
 				continue
-			var candidate := point.distance_to(unit.pos)
+			var candidate := clicked.distance_to(visuals.body_center(unit.pos))
 			if candidate < distance:
 				distance = candidate
 				nearest = i
@@ -1468,7 +1472,8 @@ func _select_at(point: Vector2, additive: bool = false, toggle: bool = false) ->
 
 func _enemy_squad_at(point: Vector2, team: int) -> int:
 	var nearest := -1
-	var nearest_distance := 28.0
+	var clicked := _world_to_screen(point)
+	var nearest_distance := 16.0 * camera_zoom
 	for squad_index in range(squads.size()):
 		if squads[squad_index].team == team:
 			continue
@@ -1477,7 +1482,7 @@ func _enemy_squad_at(point: Vector2, team: int) -> int:
 				continue
 			if team == PLAYER and not bool(unit.get("visible_to_player", false)):
 				continue
-			var distance: float = point.distance_to(unit.pos)
+			var distance: float = clicked.distance_to(visuals.body_center(unit.pos))
 			if distance < nearest_distance:
 				nearest_distance = distance
 				nearest = squad_index
@@ -1511,28 +1516,20 @@ func _select_rectangle(screen_a: Vector2, screen_b: Vector2, additive: bool = fa
 
 func _draw() -> void:
 	draw_set_transform_matrix(_world_transform())
-	draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), Color("#27343a"))
-	for x in range(20):
-		for y in range(16):
-			var tile_color := Color("#29373b") if (x + y) % 2 == 0 else Color("#2b393d")
-			draw_rect(Rect2(Vector2(x * 100.0, y * 100.0), Vector2(100.0, 100.0)), tile_color)
-	draw_rect(Rect2(430.0, 300.0, 520.0, 110.0), Color("#303d3f"))
+	var textured := visuals.draw_ground()
+	if not textured:
+		draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), Color("#27343a"))
+		for x in range(20):
+			for y in range(16):
+				var tile_color := Color("#29373b") if (x + y) % 2 == 0 else Color("#2b393d")
+				draw_rect(Rect2(Vector2(x * 100.0, y * 100.0), Vector2(100.0, 100.0)), tile_color)
 	for x in range(0, 2000, 40):
-		draw_line(Vector2(x, 0), Vector2(x, 1600), Color(0.75, 0.82, 0.8, 0.045), 1.0)
+		draw_line(Vector2(x, 0), Vector2(x, 1600), Color(0.75, 0.82, 0.8, 0.035), 1.0)
 	for y in range(0, 1600, 40):
-		draw_line(Vector2(0, y), Vector2(2000, y), Color(0.75, 0.82, 0.8, 0.045), 1.0)
-	for cover_index in range(cover.size()):
-		var rect := cover[cover_index]
-		var cover_type := cover_types[cover_index] if cover_index < cover_types.size() else "wall"
-		var cover_color := _cover_color(cover_type)
-		draw_rect(rect, cover_color)
-		draw_rect(Rect2(rect.position + Vector2(3, 3), rect.size - Vector2(6, 6)), cover_color.lightened(0.18), false, 2.0)
-		if cover_type == "crate":
-			draw_line(rect.position + Vector2(4, 4), rect.end - Vector2(4, 4), Color("#9b815b"), 2.0)
-			draw_line(Vector2(rect.end.x - 4, rect.position.y + 4), Vector2(rect.position.x + 4, rect.end.y - 4), Color("#9b815b"), 2.0)
+		draw_line(Vector2(0, y), Vector2(2000, y), Color(0.75, 0.82, 0.8, 0.035), 1.0)
 	for fog_index in range(fog_cells.size()):
 		if not fog_cell_visible[fog_index]:
-			var fog_alpha := 0.48 if fog_cell_explored[fog_index] else 0.88
+			var fog_alpha := 0.42 if fog_cell_explored[fog_index] else 0.82
 			draw_rect(fog_cells[fog_index], Color("#080d10", fog_alpha))
 	var objective_color := Color("#d9d4a0")
 	if objective_owner == PLAYER:
@@ -1548,8 +1545,7 @@ func _draw() -> void:
 	draw_arc(objective_position, objective_capture_radius, 0.0, TAU, 48, Color(objective_color, 0.42), 2.0)
 	if objective_progress > 0.0 and objective_owner < 0:
 		draw_arc(objective_position, objective_capture_radius, -PI * 0.5, -PI * 0.5 + TAU * objective_progress, 48, objective_color, 4.0)
-	draw_rect(Rect2(objective_position - Vector2(24, 24), Vector2(48, 48)), objective_color)
-	draw_rect(Rect2(objective_position - Vector2(12, 12), Vector2(24, 24)), Color("#344148"))
+	draw_rect(Rect2(objective_position - Vector2(22, 22), Vector2(44, 44)), Color(objective_color, 0.55), false, 3.0)
 	for remembered_squad in squads:
 		if remembered_squad.team != ENEMY:
 			continue
@@ -1581,74 +1577,29 @@ func _draw() -> void:
 		for unit in squad.units:
 			if squad.team == ENEMY and not bool(unit.get("visible_to_player", false)):
 				continue
-			if not unit.alive:
-				# Downed soldiers remain visible as battlefield state.
-				draw_circle(unit.pos, 5.0, Color("#453b3b"))
+			if not unit.alive or unit.wounded:
 				continue
-			if unit.wounded:
-				draw_circle(unit.pos, 6.0, Color("#c39b57"))
-				draw_line(unit.pos + Vector2(-4, -4), unit.pos + Vector2(4, 4), Color("#f0d286"), 2.0)
-				draw_line(unit.pos + Vector2(4, -4), unit.pos + Vector2(-4, 4), Color("#f0d286"), 2.0)
-				var bleedout_ratio := clampf(unit.bleedout / BLEEDOUT_SECONDS, 0.0, 1.0)
-				draw_rect(Rect2(unit.pos + Vector2(-8, 8), Vector2(16, 2)), Color("#1b2428"))
-				draw_rect(Rect2(unit.pos + Vector2(-8, 8), Vector2(16.0 * bleedout_ratio, 2)), Color("#f0b34a"))
-				continue
+			# Disque d'équipe sous les pieds, pour distinguer les camps d'un coup d'œil.
+			draw_circle(unit.pos, 7.5, Color(color.darkened(0.45), 0.8))
 			if selected_squads.has(i):
 				draw_arc(unit.pos, 10.0, 0, TAU, 28, Color(0.96, 0.9, 0.55, 0.78), 1.5)
 				if unit.role == "scout":
 					draw_arc(unit.pos, _vision_range("scout"), 0.0, TAU, 48, Color("#83e4b7", 0.16), 1.0)
-			draw_circle(unit.pos, 6.0, color.darkened(0.35))
-			var unit_color := color
-			if unit.role == "leader":
-				unit_color = Color("#eee8d7") if squad.team == PLAYER else Color("#d9cbb9")
-			elif unit.role == "medic":
-				unit_color = Color("#98d7a2") if squad.team == PLAYER else Color("#c7a19a")
-			elif unit.role == "scout":
-				unit_color = Color("#83e4b7") if squad.team == PLAYER else Color("#8fb99d")
-			elif unit.role == "heavy":
-				unit_color = Color("#eed27b") if squad.team == PLAYER else Color("#e9a47b")
-			if unit.role == "heavy":
-				draw_rect(Rect2(unit.pos - Vector2(3.5, 3.5), Vector2(7.0, 7.0)), unit_color)
-			elif unit.role == "scout":
-				draw_line(unit.pos + Vector2(0.0, -5.0), unit.pos + Vector2(5.0, 0.0), unit_color, 2.0)
-				draw_line(unit.pos + Vector2(5.0, 0.0), unit.pos + Vector2(0.0, 5.0), unit_color, 2.0)
-				draw_line(unit.pos + Vector2(0.0, 5.0), unit.pos + Vector2(-5.0, 0.0), unit_color, 2.0)
-				draw_line(unit.pos + Vector2(-5.0, 0.0), unit.pos + Vector2(0.0, -5.0), unit_color, 2.0)
-			else:
-				draw_circle(unit.pos, 4.0, unit_color)
-			if unit.role == "medic":
-				draw_line(unit.pos + Vector2(-2.2, 0.0), unit.pos + Vector2(2.2, 0.0), Color.WHITE, 1.4)
-				draw_line(unit.pos + Vector2(0.0, -2.2), unit.pos + Vector2(0.0, 2.2), Color.WHITE, 1.4)
-			var facing: Vector2 = unit.get("facing", Vector2.RIGHT)
-			var facing_length := 14.0 if unit.role == "long" else 10.0
-			draw_line(unit.pos, unit.pos + facing * facing_length, Color("#d7e1df", 0.78), 1.4)
-			if unit.role == "leader":
-				var commander_orange := Color("#f28a3b") if squad.team == PLAYER else Color("#c96d3d")
-				draw_line(unit.pos + Vector2(0.0, -3.0), unit.pos + Vector2(0.0, 3.0), commander_orange, 1.6)
-				draw_circle(unit.pos + Vector2(-4.5, 0.0), 1.8, commander_orange)
-				draw_circle(unit.pos + Vector2(4.5, 0.0), 1.8, commander_orange)
-				if squad.rally_flash > 0.0:
-					var rally_ratio := clampf(squad.rally_flash, 0.0, 1.0)
-					draw_arc(unit.pos, 10.0 + (1.0 - rally_ratio) * 13.0, 0.0, TAU, 28, Color(commander_orange, rally_ratio), 2.0)
+			if unit.role == "leader" and squad.rally_flash > 0.0:
+				var rally_ratio := clampf(squad.rally_flash, 0.0, 1.0)
+				draw_arc(unit.pos, 10.0 + (1.0 - rally_ratio) * 13.0, 0.0, TAU, 28, Color("#f28a3b", rally_ratio), 2.0)
 			if unit.suppression > 0.4:
-				draw_arc(unit.pos, 9.0, -PI, PI * unit.suppression, 20, Color("#f0cf69"), 2.0)
-			var health_ratio := clampf(unit.hp / 100.0, 0.0, 1.0)
-			if health_ratio < 0.99:
-				draw_rect(Rect2(unit.pos + Vector2(-8, 10), Vector2(16, 3)), Color("#1b2428"))
-				draw_rect(Rect2(unit.pos + Vector2(-8, 10), Vector2(16.0 * health_ratio, 3)), Color(1.0 - health_ratio, health_ratio, 0.18))
-			if unit.reload > 0.0:
-				var reload_duration: float = _profile(unit.role).reload
-				if reload_duration > 0.0:
-					var reload_ratio := clampf(1.0 - unit.reload / reload_duration, 0.0, 1.0)
-					draw_rect(Rect2(unit.pos + Vector2(-8, 14), Vector2(16, 2)), Color("#1b2428"))
-					draw_rect(Rect2(unit.pos + Vector2(-8, 14), Vector2(16.0 * reload_ratio, 2)), Color("#f0b34a"))
-	for tracer in tracers:
-		draw_line(tracer.from, tracer.to, Color(tracer.color, clampf(tracer.ttl / 0.12, 0.0, 1.0)), 2.0)
+				draw_arc(unit.pos, 11.0, -PI, PI * unit.suppression, 20, Color("#f0cf69"), 2.0)
 	_draw_grenade_areas()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	visuals.draw_scene()
+	visuals.draw_objective(objective_color)
+	_draw_unit_gauges()
+	visuals.draw_tracers()
+	visuals.draw_sparks()
 	_draw_grenades_in_flight()
 	var objective_screen_position := _world_to_screen(objective_position)
-	var objective_label_position := objective_screen_position + Vector2(-70.0, -42.0)
+	var objective_label_position := objective_screen_position + Vector2(-70.0, -52.0 * camera_zoom - 6.0)
 	var used_labels: Array[Rect2] = [Rect2(objective_label_position, Vector2(140.0, 20.0))]
 	for status_squad in squads:
 		if _living_count(status_squad) <= 0:
@@ -1675,7 +1626,7 @@ func _draw() -> void:
 			if visible_contacts <= 0:
 				continue
 			status_text = "contacts repérés : " + str(visible_contacts)
-		var status_banner := _free_label_rect(Rect2(squad_screen_center + Vector2(-62.0, -42.0), Vector2(124.0, 26.0)), used_labels)
+		var status_banner := _free_label_rect(Rect2(squad_screen_center + Vector2(-62.0, -36.0 * camera_zoom - 26.0), Vector2(124.0, 26.0)), used_labels)
 		used_labels.append(status_banner)
 		draw_rect(status_banner, Color("#101719", 0.84))
 		draw_rect(status_banner, Color(team_color, 0.72), false, 1.0)
@@ -1733,6 +1684,36 @@ func _draw() -> void:
 		draw_string(font, Vector2(0, 509), "R : rejouer   ·   N : mission suivante", HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color("#dce4df"))
 	if mission_select_open:
 		_draw_mission_selector()
+
+
+func _draw_unit_gauges() -> void:
+	# Jauges au-dessus des têtes, dessinées après les obstacles pour rester lisibles.
+	for squad in squads:
+		if squad.team == ENEMY and not _squad_visible_to_player(squad):
+			continue
+		for unit in squad.units:
+			if not unit.alive or (squad.team == ENEMY and not bool(unit.get("visible_to_player", false))):
+				continue
+			var feet := _world_to_screen(unit.pos)
+			var top := feet + Vector2(-8.0, -26.0 * camera_zoom - 4.0)
+			if unit.wounded:
+				var bleedout_ratio := clampf(unit.bleedout / BLEEDOUT_SECONDS, 0.0, 1.0)
+				var cross := feet + Vector2(0.0, -14.0 * camera_zoom)
+				draw_line(cross + Vector2(-4, -4), cross + Vector2(4, 4), Color("#f0d286"), 2.0)
+				draw_line(cross + Vector2(4, -4), cross + Vector2(-4, 4), Color("#f0d286"), 2.0)
+				draw_rect(Rect2(cross + Vector2(-8, 6), Vector2(16, 2)), Color("#1b2428"))
+				draw_rect(Rect2(cross + Vector2(-8, 6), Vector2(16.0 * bleedout_ratio, 2)), Color("#f0b34a"))
+				continue
+			var health_ratio := clampf(unit.hp / 100.0, 0.0, 1.0)
+			if health_ratio < 0.99:
+				draw_rect(Rect2(top, Vector2(16, 3)), Color("#1b2428"))
+				draw_rect(Rect2(top, Vector2(16.0 * health_ratio, 3)), Color(1.0 - health_ratio, health_ratio, 0.18))
+			if unit.reload > 0.0:
+				var reload_duration: float = _profile(unit.role).reload
+				if reload_duration > 0.0:
+					var reload_ratio := clampf(1.0 - unit.reload / reload_duration, 0.0, 1.0)
+					draw_rect(Rect2(top + Vector2(0, 4), Vector2(16, 2)), Color("#1b2428"))
+					draw_rect(Rect2(top + Vector2(0, 4), Vector2(16.0 * reload_ratio, 2)), Color("#f0b34a"))
 
 
 func _free_label_rect(rect: Rect2, used: Array[Rect2]) -> Rect2:
