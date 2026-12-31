@@ -31,7 +31,7 @@ func _process(_delta: float) -> bool:
 		return false
 	game.set_process(false)
 	for test in [_test_scenarios_load, _test_navigation, _test_cover, _test_pinned_soldiers_take_cover,
-			_test_retreat_fires_back, _test_grenade_rules, _test_grenade_damage, _test_input, _test_full_battles]:
+			_test_retreat_fires_back, _test_textures, _test_click_selection, _test_grenade_rules, _test_grenade_damage, _test_input, _test_full_battles]:
 		test.call()
 	DirAccess.remove_absolute(TEST_PROGRESS)
 	for failure in failures:
@@ -154,6 +154,25 @@ func _test_retreat_fires_back() -> void:
 	game.squads[0].has_order = true
 	_run(2.0)
 	_check(clone.ammo < ammo, "une escouade repliée et arrivée riposte")
+
+
+func _test_textures() -> void:
+	_start(0)
+	for type in ["sandbag", "crate", "wall", "bunker"]:
+		_check(game.visuals.texture(type + "_top") != null and game.visuals.texture(type + "_side") != null, "textures de l'obstacle " + type)
+	for role in ["leader", "medic", "long", "short", "heavy", "scout", "rifle"]:
+		_check(game.visuals.unit_texture(game.PLAYER, role) != null, "image du clone " + role)
+		_check(game.visuals.unit_texture(game.ENEMY, role) != null, "image du droïde " + role)
+	_check(game.visuals.texture("ground") != null and game.visuals.texture("relay") != null, "sol et relais")
+	_check(game.visuals.texture("absente") == null, "une image manquante ne provoque pas d'erreur")
+
+
+func _test_click_selection() -> void:
+	_start(0)
+	game.selected_squads.clear()
+	var head: Vector2 = game._world_to_screen(game.squads[1].units[0].pos) + Vector2(0.0, -20.0 * game.camera_zoom)
+	game._select_at(game._screen_to_world(head))
+	_check(game.selected_squads.size() == 1 and game.selected_squads[0] == 1, "un clic sur la tête sélectionne l'escouade")
 
 
 func _test_grenade_rules() -> void:

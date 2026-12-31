@@ -42,6 +42,20 @@ Les missions 2, 3 et 4 déclenchent des renforts à des moments précis. Le comp
 
 Le brouillard de guerre obscurcit les zones jamais explorées et assombrit les zones déjà connues hors de vision, sur la carte comme sur la mini-carte. Il masque les droïdes hors de portée visuelle ou derrière un couvert opaque. Les éclaireurs de la mission 3 repèrent les ennemis à plus grande distance. Après la perte de vision, les dernières positions détectées restent marquées en orange pendant 9 secondes; ces repères ne peuvent pas être ciblés.
 
+## Textures
+
+Les images sont dans `assets/textures/`. Pour changer un visuel, remplace le PNG en gardant son nom, puis ouvre le projet dans Godot pour le réimporter. Si une image manque, le jeu dessine une forme simple à la place.
+
+| Fichier | Contenu | Taille d'origine |
+| --- | --- | --- |
+| `ground.png` | sol, doit se raccorder bord à bord | 512 × 512 |
+| `<obstacle>_top.png`, `<obstacle>_side.png` | `sandbag`, `crate`, `wall`, `bunker` | 128 × 128 et 128 × 64 |
+| `units/republic_<rôle>.png` | soldat tourné vers la droite, pieds en bas au centre, fond transparent | 48 × 64 |
+| `units/droid.png`, `units/droid_heavy.png` | automates, même format | 48 × 64 |
+| `relay.png` | mât du point d'objectif | 64 × 96 |
+
+Les rôles sont `leader`, `medic`, `long`, `short`, `heavy` et `scout`; `republic.png` sert aux autres. Une image plus grande fonctionne si elle garde les mêmes proportions. Les textures fournies sont originales et fabriquées par `python3 tools/generate_textures.py` (Pillow et numpy) : relancer ce script écrase les PNG remplacés à la main.
+
 ## Grenades
 
 Dans une escouade standard, les trois soldats à arme longue et les trois à arme courte portent une grenade chacun. Le chef, le médecin, les lourds, les éclaireurs, les fusiliers de renfort et les droïdes n'en ont pas. Après `E`, le porteur disponible le plus proche de la cible lance. L'explosion touche tout le monde dans son rayon, clones compris. Les murs et bunkers arrêtent le souffle; les sacs de sable et caisses l'atténuent seulement s'ils sont entre le point d'impact et le soldat. Les valeurs, provisoires, sont dans `data/grenade.json`; le nombre de grenades par rôle est dans `data/unit_profiles.json`.
