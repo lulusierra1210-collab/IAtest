@@ -31,9 +31,12 @@ func _process(_delta: float) -> bool:
 		return false
 	game.set_process(false)
 	for test in [_test_scenarios_load, _test_navigation, _test_cover, _test_pinned_soldiers_take_cover,
-			_test_retreat_fires_back, _test_textures, _test_click_selection, _test_grenade_rules, _test_grenade_damage, _test_input, _test_full_battles]:
+			_test_retreat_fires_back, _test_orders, _test_separation, _test_wounded, _test_enemy_guard, _test_sounds, _test_textures, _test_click_selection, _test_grenade_rules, _test_grenade_damage, _test_input, _test_full_battles]:
 		test.call()
 	DirAccess.remove_absolute(TEST_PROGRESS)
+	# Laisser le moteur audio rendre les sons en cours avant de quitter.
+	game.sounds.stop_all()
+	OS.delay_msec(300)
 	for failure in failures:
 		printerr("ÉCHEC : ", failure)
 	print("%d vérifications, %d échec(s)" % [checks, failures.size()])
@@ -154,6 +157,113 @@ func _test_retreat_fires_back() -> void:
 	game.squads[0].has_order = true
 	_run(2.0)
 	_check(clone.ammo < ammo, "une escouade repliée et arrivée riposte")
+
+
+func _key(code: int) -> void:
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = code
+	game._unhandled_input(key)
+
+
+func _test_orders() -> void:
+	_start(0)
+	game._select_all_player_squads()
+	_key(KEY_M)
+	var click := InputEventMouseButton.new()
+	click.pressed = true
+	click.button_index = MOUSE_BUTTON_RIGHT
+	click.position = game._world_to_screen(Vector2(400, 500))
+	game._unhandled_input(click)
+	var first: Dictionary = game.squads[game.selected_squads[0]]
+	var second: Dictionary = game.squads[game.selected_squads[1]]
+	_check(first.command == "move" and not game.move_mode, "M puis clic droit : marche forcée")
+	_check(is_equal_approx(first.order.distance_to(second.order), game.SQUAD_SPACING), "les escouades se placent côte à côte")
+	_key(KEY_X)
+	var before: Vector2 = game._squad_center(first)
+	_run(3.0)
+	_check(first.command == "stop" and game._squad_center(first).distance_to(before) < 12.0, "X : halte sur place")
+	var units := _duel([], [], Vector2(500, 500), Vector2(600, 500))
+	game.squads[0].command = "move"
+	game.squads[0].order = Vector2(500, 900)
+	game.squads[0].has_order = true
+	var ammo: int = units[0].ammo
+	_run(1.0)
+	_check(units[0].ammo == ammo and units[0].pos.y > 530.0, "en marche forcée, on avance sans tirer")
+
+
+func _test_separation() -> void:
+	_start(0)
+	var squad: Dictionary = game.squads[0]
+	for unit in squad.units:
+		unit.pos = Vector2(300, 300)
+	for step in 60:
+		game._separate_units(0.05)
+	var closest := INF
+	for i in squad.units.size():
+		for j in range(i + 1, squad.units.size()):
+			closest = minf(closest, squad.units[i].pos.distance_to(squad.units[j].pos))
+	_check(closest > game.PERSONAL_SPACE * 0.6, "des soldats empilés s'écartent (%.1f)" % closest)
+
+
+func _test_wounded() -> void:
+	_start(0)
+	var squad: Dictionary = game.squads[0]
+	var medic: Dictionary = squad.units[1]
+	var patient: Dictionary = squad.units[4]
+	patient.wounded = true
+	patient.hp = 1.0
+	patient.bleedout = game.BLEEDOUT_SECONDS
+	patient.pos = medic.pos + Vector2(120, 0)
+	var distance: float = patient.pos.distance_to(medic.pos)
+	game._update_wounded(squad, 4, patient, 1.0)
+	_check(patient.pos.distance_to(medic.pos) < distance, "un blessé rampe vers le médecin")
+	patient.pos = medic.pos + Vector2(20, 0)
+	_run(1.0)
+	_check(patient.wounded, "relever un blessé prend du temps")
+	_run(2.0)
+	_check(not patient.wounded and patient.hp >= 45.0, "le médecin finit par le relever")
+	var other: Dictionary = game.squads[1].units[3]
+	other.wounded = true
+	other.bleedout = game.BLEEDOUT_SECONDS
+	other.pos = medic.pos + Vector2(20, 0)
+	_run(3.5)
+	_check(not other.wounded, "le médecin soigne aussi l'autre escouade")
+
+
+func _test_enemy_guard() -> void:
+	_start(0)
+	_check(is_equal_approx(game.enemy_retreat_suppression, 0.68), "mission 1 : droïdes prompts à décrocher")
+	var droids: Dictionary = game.squads[2]
+	_run(1.0)
+	_check(droids.order.distance_to(game.objective_position) <= 60.0, "les droïdes marchent sur le point")
+	_start(2)
+	_check(is_equal_approx(game.enemy_retreat_suppression, 0.85) and is_equal_approx(game.enemy_retreat_strength, 0.3), "mission 3 : droïdes tenaces")
+	# Des clones vus de loin n'attirent pas la garnison hors du point.
+	droids = game.squads[2]
+	for unit in droids.units:
+		unit.pos = game.objective_position + Vector2(60, 0)
+	for unit in game.squads[0].units:
+		unit.pos = game.objective_position + Vector2(-380, 0)
+	droids.has_order = false
+	game._refresh_player_visibility()
+	_run(0.2)
+	_check(droids.order.distance_to(game.objective_position) <= 60.0, "la garnison ne court pas après des clones éloignés")
+
+
+func _test_sounds() -> void:
+	_start(0)
+	var names := ["shot_republic", "shot_droid", "explosion", "throw", "down", "order", "revive", "capture", "alert", "victory", "defeat"]
+	var missing: Array[String] = []
+	for sound in names:
+		if game.sounds._stream(sound) == null:
+			missing.append(sound)
+	_check(missing.is_empty(), "tous les sons se chargent %s" % str(missing))
+	game.sounds.muted = false
+	_key(KEY_K)
+	_check(game.sounds.muted and not game.sounds.play("order"), "K coupe le son")
+	_key(KEY_K)
+	_check(not game.sounds.muted, "K le rétablit")
 
 
 func _test_textures() -> void:

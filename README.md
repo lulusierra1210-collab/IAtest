@@ -4,7 +4,7 @@ Prototype RTS tactique isométrique sous Godot 4. Le jeu met l'accent sur les or
 
 ## Lancer
 
-Ouvre ce dossier dans Godot 4.8 ou plus récent, puis lance `scenes/battlefield.tscn` (ou le projet). Aucun asset externe n'est requis : le prototype dessine ses unités et son terrain avec des formes simples. Quatre missions sont disponibles; après chaque résultat, appuie sur `N` pour passer à la suivante.
+Ouvre ce dossier dans Godot 4.8 ou plus récent, puis lance `scenes/battlefield.tscn` (ou le projet). Aucun téléchargement n'est requis : les textures et les sons sont fournis dans `assets/`. Quatre missions sont disponibles; après chaque résultat, appuie sur `N` pour passer à la suivante.
 
 ## Commandes
 
@@ -15,7 +15,9 @@ Ouvre ce dossier dans Godot 4.8 ou plus récent, puis lance `scenes/battlefield.
 - Glisser le clic gauche : sélectionner plusieurs escouades
 - `Maj` + clic gauche ou glisser : ajouter des escouades à la sélection actuelle
 - `Ctrl` + clic gauche ou glisser : ajouter ou retirer des escouades de la sélection
-- Clic droit : donner un ordre de déplacement; sur une escouade ennemie, concentrer les tirs; sinon, tir automatique à portée
+- Clic droit : avancer et engager; sur une escouade ennemie, concentrer les tirs
+- `M` puis clic droit : marche forcée, sans s'arrêter pour tirer ni s'abriter
+- `X` : halte sur place
 - `Maj` + clic droit : ajouter un waypoint à l'ordre de déplacement
 - `E` puis clic gauche : lancer une grenade (`Maj` pour enchaîner, clic droit ou `Échap` pour annuler)
 - Molette : zoomer; clic du milieu, `ZQSD` (AZERTY) / `WASD` (QWERTY) ou flèches : déplacer la caméra
@@ -30,13 +32,15 @@ Ouvre ce dossier dans Godot 4.8 ou plus récent, puis lance `scenes/battlefield.
 - `F1` : afficher ou fermer le guide des commandes
 - `F2` : choisir une mission; `←` / `→` parcourent les missions, `Entrée` lance celle qui est affichée
 - `Espace` : mettre la simulation en pause; `V` : vitesse normale ou double
+- `F3` : afficher ce que fait chaque clone (avance, tire, cloué, recharge…)
+- `K` : couper ou rétablir le son
 - Clic gauche sur la mini-carte : déplacer la caméra
 - `R` : recommencer la bataille
 - `N` : lancer la mission suivante après le résultat
 
 ## État du prototype
 
-La bataille utilise des formes de remplacement sur un terrain en tuiles isométriques, deux escouades de clones contre deux escouades de droïdes, un poste de contrôle à capturer et des couverts distincts : murs, sacs de sable, caisses et bunkers. L'IA avance vers le poste, réagit aux ennemis visibles et se replie sous une forte suppression ou après de lourdes pertes. Capturer puis tenir le poste pendant la durée propre à la mission permet de gagner; l'interface indique aussi combien de clones et de droïdes occupent la zone. Un chronomètre affiche la durée de la bataille. En combat, les deux équipes de tir alternent entre progression et appui-feu. Les unités se déplacent et tirent individuellement, contournent les obstacles et cherchent un couvert qui masque les tirs ennemis. Les armes ont des munitions et un temps de rechargement. Les barres de vie individuelles et les traces de tirs rendent les échanges plus faciles à suivre. Un soldat blessé reste secourable pendant 18 secondes; le médecin peut le stabiliser, puis le soigner. Chaque escouade de clones a un chef. La première comprend aussi un médecin, des soldats à courte et longue portée, et deux soldats lourds. Le médecin soigne ses alliés sans prendre part au combat. Le chef aide les soldats proches à récupérer de la suppression; avec `Y`, il peut rallier son escouade pour réduire immédiatement la suppression, puis doit attendre 24 secondes. Si le chef tombe, la cohésion baisse et le ralliement devient indisponible. Le joueur peut tenir sa position ou ordonner un repli; un indicateur résume l'effectif, les blessés et la suppression de l'escouade. Le bilan final détaille aussi survivants et blessés pour chaque escouade. Une étiquette au-dessus des escouades de clones affiche effectif et cohésion; les droïdes visibles n'indiquent que les contacts repérés. Les statistiques provisoires des rôles se trouvent dans `data/unit_profiles.json`, et le nom de mission, le nom du point de contrôle, la carte et les compositions figurent dans `data/first_battle.json`. La caméra isométrique peut se déplacer et zoomer. Les formations ligne, colonne et coin suivent la direction du déplacement; des repères translucides montrent les places prévues des soldats sélectionnés, avec le chef en orange. Toutes les escouades sélectionnées adoptent la même formation quand le joueur la fait défiler. Plusieurs escouades peuvent recevoir le même ordre. Les armes, valeurs et règles sont provisoires; cette base sert à éprouver la boucle tactique avant d'ajouter des graphismes plus aboutis et les systèmes de soutien.
+La bataille se joue sur un terrain en tuiles isométriques, deux escouades de clones contre deux escouades de droïdes, un poste de contrôle à capturer et des couverts distincts : murs, sacs de sable, caisses et bunkers. Les droïdes marchent sur le poste et le tiennent : ils n'attaquent que les clones qui s'en approchent, et se replient sous une forte suppression ou après de lourdes pertes. Capturer puis tenir le poste pendant la durée propre à la mission permet de gagner; l'interface indique aussi combien de clones et de droïdes occupent la zone. Un chronomètre affiche la durée de la bataille. En combat, les deux équipes de tir alternent entre progression et appui-feu. Les unités se déplacent et tirent individuellement, contournent les obstacles et cherchent un couvert qui masque les tirs ennemis. Les armes ont des munitions et un temps de rechargement. Les barres de vie individuelles et les traces de tirs rendent les échanges plus faciles à suivre. Un soldat blessé reste secourable pendant 18 secondes. Un clone à terre rampe vers le médecin, ou vers un abri; le médecin met 2,5 secondes à le relever, et secourt aussi les autres escouades. Chaque escouade de clones a un chef. La première comprend aussi un médecin, des soldats à courte et longue portée, et deux soldats lourds. Le médecin soigne ses alliés sans prendre part au combat. Le chef aide les soldats proches à récupérer de la suppression; avec `Y`, il peut rallier son escouade pour réduire immédiatement la suppression, puis doit attendre 24 secondes. Si le chef tombe, la cohésion baisse et le ralliement devient indisponible. Le joueur peut tenir sa position ou ordonner un repli; un indicateur résume l'effectif, les blessés et la suppression de l'escouade. Le bilan final détaille aussi survivants et blessés pour chaque escouade. Une étiquette au-dessus des escouades de clones affiche effectif et cohésion; les droïdes visibles n'indiquent que les contacts repérés. Les statistiques provisoires des rôles se trouvent dans `data/unit_profiles.json`, et le nom de mission, le nom du point de contrôle, la carte et les compositions figurent dans `data/first_battle.json`. La caméra isométrique peut se déplacer et zoomer. Les formations ligne, colonne et coin suivent la direction du déplacement; des repères translucides montrent les places prévues des soldats sélectionnés, avec le chef en orange. Toutes les escouades sélectionnées adoptent la même formation quand le joueur la fait défiler. Plusieurs escouades peuvent recevoir le même ordre. Les armes, valeurs et règles sont provisoires; cette base sert à éprouver la boucle tactique avant d'ajouter des graphismes plus aboutis et les systèmes de soutien.
 
 Les missions 2, 3 et 4 déclenchent des renforts à des moments précis. Le compte à rebours précise leur camp, et l'élimination des droïdes ne termine pas la bataille tant qu'une vague ennemie reste programmée. La mission 4 impose une prise puis 60 secondes de défense du relais sous trois vagues ennemies; un détachement de clones rejoint aussi le combat et se sélectionne à son arrivée.
 
@@ -62,7 +66,15 @@ Dans une escouade standard, les trois soldats à arme longue et les trois à arm
 
 ## Couvert et déplacement
 
-Un soldat fortement supprimé rejoint un abri proche s'il en existe un, et y reste jusqu'à ce que la pression retombe. Un tireur collé à un sac de sable ou à une caisse tire par-dessus sans pénalité, alors que la cible située derrière reste protégée. Les soldats contournent les obstacles par leurs coins (`scripts/navigation.gd`). Une escouade repliée riposte une fois arrivée.
+Un soldat fortement supprimé rejoint un abri proche s'il en existe un, et y reste jusqu'à ce que la pression retombe. Un tireur collé à un sac de sable ou à une caisse tire par-dessus sans pénalité, alors que la cible située derrière reste protégée. Les soldats contournent les obstacles par leurs coins (`scripts/navigation.gd`). Une escouade repliée riposte une fois arrivée. Les soldats gardent leurs distances entre eux, et cessent d'avancer quand un ennemi à leur portée est à moins de 115 px. Plusieurs escouades envoyées au même endroit se placent côte à côte.
+
+## Sons
+
+Les effets de `assets/sounds/` sont originaux et fabriqués par `python3 tools/generate_sounds.py` (numpy) : relancer ce script écrase les fichiers WAV remplacés à la main. Si un fichier manque, le jeu reste muet pour ce son.
+
+## Difficulté
+
+Les simulations servent de repère : foncer sur le poste sans autre ordre réussit aux missions 1 et 2 et échoue aux missions 3 et 4; avec grenades et ralliement, les quatre missions se gagnent. La première mission est volontairement indulgente.
 
 ## Tests
 
@@ -75,7 +87,7 @@ Ils chargent les quatre missions, vérifient les trajets, le couvert, les grenad
 
 ## Modifier le scénario
 
-Dans `data/first_battle.json`, `title` définit le nom de mission. `objective` contient `name`, `x`, `y`, `capture_radius` et `hold_seconds`. Chaque élément de `cover` est `[x, y, largeur, hauteur, type]`; les types visuels disponibles sont `wall`, `sandbag`, `crate` et `bunker`. Chaque entrée de `squads` définit `team` (`player` ou `enemy`), `name`, `center`, `count` et `role`. Le tableau facultatif `unit_roles` précise les rôles soldat par soldat, par exemple `["leader", "medic", "heavy"]`. Les rôles disponibles sont `leader`, `medic`, `scout`, `long`, `short`, `rifle` et `heavy`. La difficulté des tirs ennemis se règle avec `enemy_damage_multiplier` (0.5 à 2.0) à la racine du scénario. Les valeurs des armes sont dans `data/unit_profiles.json`. Les meilleurs temps et le nombre de victoires sont sauvegardés dans `user://galactic_front_progress.cfg`.
+Dans `data/first_battle.json`, `title` définit le nom de mission. `objective` contient `name`, `x`, `y`, `capture_radius` et `hold_seconds`. Chaque élément de `cover` est `[x, y, largeur, hauteur, type]`; les types visuels disponibles sont `wall`, `sandbag`, `crate` et `bunker`. Chaque entrée de `squads` définit `team` (`player` ou `enemy`), `name`, `center`, `count` et `role`. Le tableau facultatif `unit_roles` précise les rôles soldat par soldat, par exemple `["leader", "medic", "heavy"]`. Les rôles disponibles sont `leader`, `medic`, `scout`, `long`, `short`, `rifle` et `heavy`. La difficulté se règle à la racine du scénario : `enemy_damage_multiplier` (0.5 à 2.0), `enemy_retreat_suppression` (0.68 par défaut; plus haut, les droïdes décrochent moins) et `enemy_retreat_strength` (part de l'effectif sous laquelle une escouade se replie, 0.4 par défaut). Les valeurs des armes sont dans `data/unit_profiles.json`. Les meilleurs temps et le nombre de victoires sont sauvegardés dans `user://galactic_front_progress.cfg`.
 
 Le tableau facultatif `reinforcements` programme des vagues avec `time` (secondes depuis le début), `team`, `name`, `center`, `count` et `role` (`rifle` ou `heavy`).
 

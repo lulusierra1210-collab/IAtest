@@ -1,6 +1,8 @@
 {
   "title": "Avant-poste Virdis",
   "enemy_damage_multiplier": 1.1,
+  "enemy_retreat_suppression": 0.85,
+  "enemy_retreat_strength": 0.3,
   "reinforcements": [
     {
       "time": 70.0,
@@ -55,7 +57,7 @@
       "team": "enemy",
       "name": "Droids — défense",
       "center": [1700, 850],
-      "count": 8,
+      "count": 9,
       "role": "heavy"
     }
   ]
